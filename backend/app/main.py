@@ -1,4 +1,6 @@
 import logging
+import os
+from secrets import compare_digest
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -28,6 +30,8 @@ def create_app(
     index_dir: Path = BACKEND_DIR / "indexes",
     embedder_factory: Callable[[], Embedder] = configured_embedder,
 ) -> FastAPI:
+    proxy_token = os.environ.get("LAABH_PROXY_TOKEN", "").encode("utf-8")
+
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         state = application.state
@@ -82,6 +86,12 @@ def create_app(
             return JSONResponse(status_code=403, content={"detail": "Origin not allowed."})
         if not request.url.path.startswith("/api/"):
             return await call_next(request)
+        presented_token = request.headers.get("x-laabh-proxy-token", "").encode("utf-8")
+        if proxy_token and not compare_digest(proxy_token, presented_token):
+            return JSONResponse(
+                status_code=403, content={"detail": "Access denied."},
+                headers={"Cache-Control": "no-store"},
+            )
         try:
             response = await call_next(request)
         except Exception:

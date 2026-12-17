@@ -49,3 +49,5 @@ generated/
 
 # Private evaluation handoff files (synthetic fixtures live in fixtures/evaluation/)
 /evaluation/
+
+.netlify/
