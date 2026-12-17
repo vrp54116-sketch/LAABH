@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
-const backendUrl = process.env.LAABH_BACKEND_URL ?? "http://127.0.0.1:8000";
-
 const config: NextConfig = {
-  async rewrites() {
-    return ["/api/health", "/api/search", "/api/schemes/:path*"].map((path) => ({
-      source: path,
-      destination: new URL(path, backendUrl).href,
-    }));
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    }];
   },
 };
 
