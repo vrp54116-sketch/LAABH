@@ -1,0 +1,10 @@
+# The Next.js app lives in frontend/. Without this, Netlify publishes the
+# repository root, which has no built pages.
+[build]
+  base = "frontend"
+  # Install locked dependencies first; the deploy environment has no node_modules.
+  command = "npm ci && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NEXT_TELEMETRY_DISABLED = "1"
