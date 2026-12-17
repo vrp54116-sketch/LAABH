@@ -85,6 +85,13 @@ class DocumentResponse(BaseModel):
     evidence_ids: tuple[str, ...]
 
 
+class BenefitResponse(BaseModel):
+    label: str | None = None
+    amount_inr: float | None = None
+    period: str | None = None
+    conditions: str | None = None
+
+
 class SchemeResult(BaseModel):
     id: str
     name: str | None
@@ -94,6 +101,15 @@ class SchemeResult(BaseModel):
     document_state: Literal["listed", "conditional", "unknown"]
     documents: list[DocumentResponse]
     evidence: list[EvidenceResponse]
+    summary: str | None = None
+    eligibility_text: str | None = None
+    apply_url: str | None = None
+    owner: str | None = None
+    level: str | None = None
+    jurisdictions: list[str] = Field(default_factory=list)
+    window_status: str | None = None
+    benefits: list[BenefitResponse] = Field(default_factory=list)
+    matched_reasons: list[str] = Field(default_factory=list)
 
 
 class SchemeDetail(BaseModel):
@@ -115,7 +131,7 @@ class ReadinessRequest(BaseModel):
 
     held_document_ids: list[str] = Field(default_factory=list, max_length=64)
     answers: dict[FieldName, AnswerText] = Field(default_factory=dict, max_length=64)
-    path: ChecklistPath = ChecklistPath.FRESH
+    path: Literal["fresh", "renewal"] = "fresh"
 
 
 class HealthResponse(BaseModel):

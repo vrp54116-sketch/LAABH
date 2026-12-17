@@ -88,7 +88,7 @@ def scheme_readiness(id: str, payload: ReadinessRequest, request: Request) -> JS
     if scheme is None:
         raise HTTPException(404, "Scheme not found.")
     result = readiness_for(
-        catalogue, id, payload.held_document_ids, payload.answers, path=payload.path,
+        catalogue, id, payload.held_document_ids, payload.answers, path=ChecklistPath(payload.path),
     )
     return JSONResponse(result.to_dict())
 

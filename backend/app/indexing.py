@@ -25,8 +25,7 @@ from app.catalogue import (
     SchemeRecord,
     load_catalogue,
 )
-from app.catalogue.adapters import default_project_root
-from app.embeddings import Embedder, EmbeddingError, EmbeddingErrorCategory, Vector
+from app.embeddings import Embedder, EmbeddingError, EmbeddingErrorCategory
 from app.param2 import configured_embedder
 from app.settings import BACKEND_DIR, Settings, load_settings
 from app.text_norm import (
@@ -34,11 +33,19 @@ from app.text_norm import (
     LOCAL_SEARCH_LABEL,
     TEXT_VERSION,
     detect_script_language,
-    normalize_tokens,
+    expand_local_tokens,
 )
 
 type SearchMode = Literal["local", "param2"]
-type PassageField = Literal["name", "alias", "problem_description", "benefit", "retrieval"]
+type PassageField = Literal[
+    "name",
+    "alias",
+    "problem_description",
+    "benefit",
+    "category",
+    "need",
+    "retrieval",
+]
 
 DEFAULT_INDEXES_DIR: Path = BACKEND_DIR / "indexes"
 MANIFEST_SCHEMA_VERSION = 1
@@ -283,6 +290,34 @@ def extract_approved_passages(
                 )
             )
 
+        if scheme.categories:
+            cat_text = _sanitize_text(", ".join(c.replace("_", " ") for c in scheme.categories if c.strip()))
+            if cat_text:
+                passages.append(
+                    IndexedPassage(
+                        passage_id=f"{scheme.id}:category:0",
+                        scheme_id=scheme.id,
+                        language=detect_script_language(cat_text),
+                        field="category",
+                        text=cat_text,
+                        text_hash=_passage_text_hash(cat_text, text_version),
+                    )
+                )
+
+        if scheme.needs:
+            need_text = _sanitize_text(", ".join(n.replace("_", " ") for n in scheme.needs if n.strip()))
+            if need_text:
+                passages.append(
+                    IndexedPassage(
+                        passage_id=f"{scheme.id}:need:0",
+                        scheme_id=scheme.id,
+                        language=detect_script_language(need_text),
+                        field="need",
+                        text=need_text,
+                        text_hash=_passage_text_hash(need_text, text_version),
+                    )
+                )
+
         retrieval_entries = sorted(
             catalogue.list_retrieval_entries(scheme_id=scheme.id),
             key=lambda entry: entry.id,
@@ -516,6 +551,7 @@ def _load_local_token_cache(
         payload.get("data_mode") != data_mode
         or payload.get("search_mode") != "local"
         or payload.get("text_version") != text_version
+        or payload.get("tokenizer_version") != 3
     ):
         return {}
     raw_entries = payload.get("entries")
@@ -541,6 +577,7 @@ def _save_local_token_cache(
         cache_dir / "local_tokens.json",
         {
             "schema_version": 1,
+            "tokenizer_version": 3,
             "data_mode": data_mode,
             "search_mode": "local",
             "text_version": text_version,
@@ -550,7 +587,7 @@ def _save_local_token_cache(
 
 
 def _tokenize_passage(text: str) -> list[str]:
-    tokens = normalize_tokens(text)
+    tokens = expand_local_tokens(text)
     if tokens:
         return tokens
     # Fallback for edge-case text consisting solely of stopwords: keep raw word tokens.

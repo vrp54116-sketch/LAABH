@@ -39,10 +39,14 @@ def reject_constant(value):
     raise ValueError(f"{value} is not a JSON number")
 
 
-def read_inputs(root, errors):
+def read_inputs(root, errors, *, allow_pending=False):
     inputs = {}
     for filename, schema_path in SCHEMAS.items():
         schema = json.loads((DEFAULT_RUNTIME / schema_path).read_text(encoding="utf-8"))
+        if allow_pending and filename == "schemes.json":
+            enum_vals = schema["items"]["properties"]["review_status"]["enum"]
+            if "pending" not in enum_vals:
+                enum_vals.append("pending")
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema, format_checker=FORMATS)
         try:
@@ -87,10 +91,10 @@ def read_inputs(root, errors):
     return inputs
 
 
-def validate_runtime(root=DEFAULT_RUNTIME, *, release=False) -> list[str]:
+def validate_runtime(root=DEFAULT_RUNTIME, *, release=False, allow_pending=False) -> list[str]:
     """Return diagnostics for schema and cross-file violations."""
     errors = []
-    inputs = read_inputs(Path(root), errors)
+    inputs = read_inputs(Path(root), errors, allow_pending=allow_pending)
     if errors:
         return errors
 
@@ -139,9 +143,10 @@ def validate_runtime(root=DEFAULT_RUNTIME, *, release=False) -> list[str]:
         evidence_sources.setdefault((scheme_id, row["field"]), set()).add(row["source_id"])
 
     expected_status = "verified" if release else "sample"
+    allowed_statuses = {"verified", "pending"} if (release and allow_pending) else {expected_status}
     for scheme_id, scheme in schemes.items():
         location = f"schemes.json {scheme_id}"
-        if scheme["review_status"] != expected_status:
+        if scheme["review_status"] not in allowed_statuses:
             errors.append(f"{location}: review_status must be {expected_status!r}")
         for rule_id in scheme.get("rule_ids", []):
             reference(rules, rule_id, location, "rule_id", scheme_id)
@@ -150,7 +155,7 @@ def validate_runtime(root=DEFAULT_RUNTIME, *, release=False) -> list[str]:
         source_ids = scheme.get("source_ids", [])
         for source_id in source_ids:
             reference(sources, source_id, location, "source_id")
-        if "IN-ALL" in scheme.get("jurisdictions", []):
+        if "IN-ALL" in scheme.get("jurisdictions", []) and scheme["review_status"] != "pending":
             if not evidence_sources.get((scheme_id, "jurisdictions"), set()).intersection(source_ids):
                 errors.append(f"{location}: IN-ALL requires jurisdictions evidence from a listed source")
 
@@ -201,8 +206,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?", default=DEFAULT_RUNTIME)
     parser.add_argument("--release", action="store_true", help="require verified release records")
+    parser.add_argument("--allow-pending", action="store_true", help="allow pending review_status in release validation")
     args = parser.parse_args()
-    errors = validate_runtime(args.root, release=args.release)
+    errors = validate_runtime(args.root, release=args.release, allow_pending=args.allow_pending)
     if errors:
         parser.exit(1, "\n".join(errors) + "\n")
     print(f"LAABH v1 contract passed for {args.root}")

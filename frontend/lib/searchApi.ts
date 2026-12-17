@@ -21,7 +21,7 @@ export interface SearchModes {
   search_mode: "local" | "param2";
 }
 
-interface SearchOption {
+export interface SearchOption {
   id: string;
   label: string;
   labels?: Record<string, string>;
@@ -106,6 +106,13 @@ export interface SchemeAlternativeGroup {
   applicable: boolean | null;
 }
 
+export interface SchemeBenefit {
+  label: string | null;
+  amount_inr: number | null;
+  period: string | null;
+  conditions: string | null;
+}
+
 export interface SchemeResult {
   id: string;
   name: string | null;
@@ -114,6 +121,15 @@ export interface SchemeResult {
   match_state: "criteria_met" | "needs_answers" | "manual_review";
   documents: { id: string; label: string | null; state: "applies" | "conditional" | "not_applicable" }[];
   evidence: Evidence[];
+  summary?: string | null;
+  eligibility_text?: string | null;
+  apply_url?: string | null;
+  owner?: string | null;
+  level?: string | null;
+  jurisdictions?: string[];
+  window_status?: string | null;
+  benefits?: SchemeBenefit[];
+  matched_reasons?: string[];
 }
 
 export interface ReadinessPayload {

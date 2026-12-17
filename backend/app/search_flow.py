@@ -1,16 +1,18 @@
 """Adapt the indexed and guided search engines to the public API."""
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Collection, Mapping
 
 from app.api_models import (
-    DocumentResponse, EvidenceResponse, OptionResponse, QuestionResponse, SchemeResult,
+    BenefitResponse, DocumentResponse, EvidenceResponse, OptionResponse, QuestionResponse, SchemeResult,
     SearchRequest, SearchResponse, TypedReply,
 )
 from app.catalogue import Catalogue, ChecklistPath
 from app.eligibility import evaluate_readiness, evaluate_resolved_scheme, evaluate_rule
 from app.eligibility.models import FactAnswer, ReadinessResult, SchemeEvaluationResult
 from app.guided_search import GuidedSearchEngine, RetrievalHit, SearchState
+from app.guided_search.adaptive import ADAPTIVE_QUESTIONS
 from app.guided_search.expense_parser import ExpenseIntent, extract_query_suggestions, parse_expense_intent
 from app.guided_search.selector import (
     EXPENSE, RANGES, UNSURE, VIEW_RESULTS, expense_coverage, expense_id, public_question_id, supported_options,
@@ -33,8 +35,29 @@ class RankedHits:
         return list(self.hits[:top_k])
 
 
+def _normalize_range_option(field: str, value: str, allowed: Collection[str]) -> str | None:
+    if value in allowed:
+        return value
+    ranges = RANGES.get(field)
+    if not ranges:
+        return None
+    cleaned = value.replace(",", "").strip()
+    if not cleaned.isdigit():
+        return None
+    numeric = int(cleaned)
+    for option_id, (lo, hi) in ranges.items():
+        if option_id in allowed and lo <= numeric <= hi:
+            return option_id
+    return None
+
+
 def search_state(catalogue: Catalogue, request: SearchRequest) -> SearchState:
-    questions = catalogue.list_questions()
+    questions = list(catalogue.list_questions())
+    known_fields = {q.field for q in questions}
+    for spec in ADAPTIVE_QUESTIONS.values():
+        if spec.field not in known_fields:
+            questions.append(spec.to_question())
+            known_fields.add(spec.field)
     options_by_field: dict[str, set[str]] = {}
     for question in questions:
         options_by_field.setdefault(question.field, set()).update(
@@ -55,7 +78,10 @@ def search_state(catalogue: Catalogue, request: SearchRequest) -> SearchState:
         if field == EXPENSE:
             value = expense_id(value)
         if value not in options_by_field[field]:
-            raise InvalidAnswer
+            normalized_range = _normalize_range_option(field, value, options_by_field[field])
+            if normalized_range is None:
+                raise InvalidAnswer
+            value = normalized_range
         answers[field] = value
     editing = next((
         public_question_id(question) for question in questions
@@ -104,7 +130,7 @@ def documents_for(
             state=(
                 "not_applicable" if doc.applicable is False
                 else "conditional" if doc.applicable is None or (
-                    doc.requirement == "conditional" and doc.trigger_rule_id is None
+                    doc.requirement in ("conditional", "alternative") and doc.trigger_rule_id is None
                 )
                 else "applies"
             ),
@@ -148,6 +174,23 @@ def scheme_result(catalogue: Catalogue, candidate: CandidateScheme) -> SchemeRes
             else "listed"
         ),
         evidence=evidence_for(catalogue, scheme_id),
+        summary=candidate.summary,
+        eligibility_text=candidate.eligibility_text,
+        apply_url=candidate.apply_url,
+        owner=candidate.owner,
+        level=candidate.level,
+        jurisdictions=list(candidate.jurisdictions),
+        window_status=candidate.window_status,
+        benefits=[
+            BenefitResponse(
+                label=b.label,
+                amount_inr=b.amount_inr,
+                period=b.period,
+                conditions=b.conditions,
+            )
+            for b in candidate.benefits
+        ],
+        matched_reasons=list(candidate.matched_reasons),
     )
 
 
@@ -164,12 +207,14 @@ def run_search(
             sector = extract_query_suggestions(state.original_query).get("sector")
             if sector is None or sector.value == "education":
                 # General expense words can miss dedicated hostel or fee records in
-                # the keyword index. Recover the missing groups from catalogue tags.
-                present = {expense_coverage(catalogue.require_scheme(hit.scheme_id)) for hit in hits}
-                missing = {frozenset({"tuition"}), frozenset({"living"})} - present
+                # the keyword index (or only retrieve them for another state). Recover
+                # all tagged tuition/living education records so jurisdiction filtering
+                # still leaves both expense paths available to clarify.
+                existing_ids = {hit.scheme_id for hit in hits}
+                expense_groups = {frozenset({"tuition"}), frozenset({"living"})}
                 hits += tuple(
                     RetrievalHit(scheme.id, 0.0) for scheme in catalogue.list_schemes()
-                    if expense_coverage(scheme) in missing
+                    if scheme.id not in existing_ids and expense_coverage(scheme) in expense_groups
                 )
     if not hits:
         reply.action = "no_match"
@@ -195,7 +240,13 @@ def run_search(
                 "editing_question_id": None, "confirmed_answers": answers, "skipped_questions": skipped,
             }))
 
-    for question in catalogue.list_questions():
+    all_questions = list(catalogue.list_questions())
+    known_fields = {q.field for q in all_questions}
+    for spec in ADAPTIVE_QUESTIONS.values():
+        if spec.field not in known_fields:
+            all_questions.append(spec.to_question())
+            known_fields.add(spec.field)
+    for question in all_questions:
         field = question.field
         if public_question_id(question) in guided.state.skipped_questions:
             reply.skipped_fields.append(field)
@@ -226,10 +277,20 @@ def _coerce_answers(answers: Mapping[str, str]) -> dict[str, FactAnswer]:
     """Wrap confirmed string answers as FactAnswer inputs for rule evaluation."""
     facts = {}
     for field, value in answers.items():
-        interval = RANGES.get(field, {}).get(value)
+        field_ranges = RANGES.get(field, {})
+        if value not in field_ranges and field_ranges:
+            mapped = _normalize_range_option(field, value, field_ranges.keys())
+            if mapped is not None:
+                value = mapped
+        interval = field_ranges.get(value)
         unit = period = None
         if interval is not None:
-            unit, period = ("INR", "year") if field == "annual_family_income" else ("years", None)
+            if field == "annual_family_income":
+                unit, period = ("INR", "year")
+            elif field == "family_annual_income":
+                unit, period = ("INR", "annual")
+            else:
+                unit, period = ("years", None)
         facts[field] = FactAnswer(value=value, unit=unit, period=period, integer_interval=interval)
     return facts
 
@@ -253,6 +314,7 @@ def scheme_evaluation(
         _coerce_answers(answers),
         documents_held=documents_held,
         checklist_path=path,
+        as_of=date.today(),
     )
 
 

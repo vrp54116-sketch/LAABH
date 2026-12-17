@@ -82,6 +82,18 @@ _CONCEPT_ALIASES: dict[str, tuple[str, ...]] = {
         "health", "mobility", "wheelchair", "walker", "senior", "varishth", "swasthya",
         "स्वास्थ्य", "वरिष्ठ", "गतिशीलता", "उपकरण",
     ),
+    "concept:women": (
+        "woman", "women", "girl", "girls", "widow", "mahila", "mahilaon", "balika",
+        "महिला", "महिलाओं", "बालिका", "लड़की", "विधवा",
+    ),
+    "concept:pension": (
+        "pension", "old", "elderly", "vridha", "vriddha",
+        "पेंशन", "वृद्धावस्था", "वृद्ध",
+    ),
+    "concept:disability": (
+        "disability", "disabled", "specially", "divyang", "handicapped",
+        "दिव्यांग", "विकलांग",
+    ),
 }
 
 _TERM_TO_CONCEPTS: dict[str, list[str]] = {}

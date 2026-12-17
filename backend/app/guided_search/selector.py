@@ -30,9 +30,18 @@ RANGES = {
         "250000": (0, 250_000), "300000": (250_001, 300_000),
         "350000": (300_001, 350_000), "over_350000": (350_001, inf),
     },
+    "family_annual_income": {
+        "under_100000": (0, 100_000),
+        "100001_to_800000": (100_001, 800_000),
+        "above_800000": (800_001, inf),
+    },
 }
-SENSITIVITY = {"education_stage": 0, "sector": 0, "state": 1, "accommodation_type": 1,
-               "age": 2, "annual_family_income": 3}
+SENSITIVITY = {
+    "education_stage": 0, "sector": 0,
+    "state": 1, "permanent_residence": 1, "social_category": 1, "applicant_gender": 1,
+    "accommodation_type": 1, "age": 2,
+    "annual_family_income": 3, "family_annual_income": 3,
+}
 
 
 def expense_id(value: str) -> str:

@@ -11,7 +11,7 @@ import hashlib
 import io
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Any
@@ -54,6 +54,7 @@ _MODE_RUNTIME_DIRS: dict[CatalogueMode, tuple[str, ...]] = {
     CatalogueMode.SAMPLE: ("fixtures", "runtime"),
     CatalogueMode.REAL: ("laabh-data", "runtime"),
 }
+_GENERATED_REAL_RUNTIME_DIR: tuple[str, ...] = ("generated", "real-runtime")
 
 # Approved LAABH v1 runtime files per CONTRACT.md in canonical sorted order.
 _SCHEMES_JSON = "schemes.json"
@@ -292,6 +293,9 @@ def _optional_date(value: Any, ctx: str) -> date | None:
     if not isinstance(value, str):
         raise CatalogueValidationError(f"{ctx} must be an ISO date string or null.")
     try:
+        if "T" in value:
+            normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+            return datetime.fromisoformat(normalized).date()
         return date.fromisoformat(value)
     except ValueError as exc:
         raise CatalogueValidationError(
@@ -841,7 +845,7 @@ def _validate_referential_integrity(
                 raise CatalogueValidationError(
                     f"Dangling reference in scheme {scheme.id!r}: unknown source_id {src_id!r}."
                 )
-        if "IN-ALL" in scheme.jurisdictions:
+        if "IN-ALL" in scheme.jurisdictions and scheme.review_status is not ReviewStatus.PENDING:
             ev_sources = jurisdiction_evidence_sources.get(scheme.id, set())
             if not ev_sources.intersection(scheme.source_ids):
                 raise CatalogueValidationError(
@@ -937,6 +941,13 @@ def load_runtime_data(
         )
 
     runtime_dir = _safe_resolve_under(base_root, _MODE_RUNTIME_DIRS[resolved_mode])
+    if (
+        resolved_mode is CatalogueMode.REAL
+        and not runtime_dir.exists()
+    ):
+        generated_dir = _safe_resolve_under(base_root, _GENERATED_REAL_RUNTIME_DIR)
+        if generated_dir.exists() and generated_dir.is_dir():
+            runtime_dir = generated_dir
     if not runtime_dir.exists() or not runtime_dir.is_dir():
         raise CatalogueLoadError(
             f"Runtime directory for {resolved_mode.value} mode does not exist: {runtime_dir}."

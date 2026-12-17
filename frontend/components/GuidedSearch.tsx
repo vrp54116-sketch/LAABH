@@ -1,177 +1,64 @@
 "use client";
 
 import {
-  ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp,
-  FileCheck2, Files, FlaskConical, Globe2, GraduationCap, LoaderCircle,
-  PanelLeft, PanelRight, Plus, Search, ShieldCheck, TriangleAlert, X,
+  ArrowLeft,
+  Check,
+  CircleHelp,
+  Globe2,
+  GraduationCap,
+  LoaderCircle,
+  Moon,
+  PanelLeft,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  TriangleAlert,
 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { EXAMPLE_QUERIES, formatMessage, localizedLabel, MessagesContext, useMessages, type Messages } from "../lib/i18n";
-import type { Locale } from "../lib/searchState";
-import { ApiError, searchApi, SearchRequests, unavailableReason, type SearchFailure, type SearchModes, type SchemeEvaluation, type SchemeResult, type SearchResponse, type SearchSnapshot, type TypedReply } from "../lib/searchApi";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import {
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+} from "@/components/liquid-glass/glass-dropdown-menu";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import {
+  EXAMPLE_QUERIES,
+  formatMessage,
+  localizedLabel,
+  MessagesContext,
+  useMessages,
+  type Messages,
+} from "../lib/i18n";
+import {
+  ApiError,
+  searchApi,
+  SearchRequests,
+  unavailableReason,
+  type SchemeEvaluation,
+  type SearchFailure,
+  type SearchModes,
+  type SearchResponse,
+  type SearchSnapshot,
+  type TypedReply,
+} from "../lib/searchApi";
 import { prepareSearch } from "../lib/searchPrivacy";
-import { datasetKey, officialLink, rememberSearch, type Bookmark, type RecentSearch } from "../lib/sessionHistory";
-import DocumentsChecklist from "./DocumentsChecklist";
-import { decisionLabel } from "./ActionSummary";
-
-const LOCALES: readonly { id: Locale; label: string }[] = [
-  { id: "en", label: "English" },
-  { id: "hi", label: "हिन्दी" },
-  { id: "hi-Latn", label: "Hinglish" },
-];
-
-function BridgeMark({ size = 26 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 32 32" fill="none">
-      <path d="M2 22h28M7 26V8m18 18V8M7 10c2.8 5.2 5.8 7.8 9 7.8s6.2-2.6 9-7.8M12 17v5m8-5v5"
-        stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function SchemeCard({ scheme, locale, answers, bookmarkAction }: {
-  scheme: SchemeResult; locale: Locale; answers: Record<string, string>;
-  bookmarkAction?: { label: string; run: () => void };
-}) {
-  const { ui: strings, workspace: copy } = useMessages(locale);
-  const sample = scheme.review_status === "sample";
-  const [open, setOpen] = useState(false);
-  const [detail, setDetail] = useState<Awaited<ReturnType<typeof searchApi.scheme>>["scheme"] | null>(null);
-  const [evaluation, setEvaluation] = useState<SchemeEvaluation | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    let cancelled = false;
-    Promise.all([
-      searchApi.scheme(scheme.id, controller.signal).then(({ scheme: d }) => d),
-      searchApi.schemeEvaluation(scheme.id, answers, controller.signal),
-    ]).then(([d, evalResult]) => {
-      if (cancelled || controller.signal.aborted) return;
-      setDetail(d);
-      setEvaluation(evalResult);
-    }).catch(() => {
-      if (!controller.signal.aborted) setFailed(true);
-    });
-    return () => { cancelled = true; controller.abort(); };
-  }, [open, scheme.id, JSON.stringify(answers)]);
-
-  const applyUrl = sample ? null : officialLink(detail?.apply_url ?? null);
-  const status = ({ criteria_met: "eligible", needs_answers: "incomplete", manual_review: "needs_verification" } as const)[scheme.match_state];
-
-  return (
-    <article className="scheme" data-scheme-id={scheme.id}>
-      <p className="status-label text-accent">{strings.statusLabels[status]}</p>
-      <p className="text-caption text-muted">{sample ? copy.sampleWording : copy.sourceWording}</p>
-      <h3>{scheme.name ?? scheme.id}</h3>
-      <p className="text-muted">{copy.appGuidance} · {scheme.match_state === "criteria_met" ? copy.criteriaMetGuide
-        : scheme.match_state === "needs_answers" ? copy.needsAnswersGuide : copy.manualReviewGuide}</p>
-      {sample && <p className="text-caption text-muted">{copy.sampleDisclaimer}</p>}
-      {bookmarkAction && <button type="button" className="control" onClick={bookmarkAction.run}>{bookmarkAction.label}</button>}
-      <details onToggle={(event) => {
-        if (event.currentTarget.open) setFailed(false);
-        setOpen(event.currentTarget.open);
-      }}>
-        <summary className="evidence-toggle">
-          <FileCheck2 size={16} /> {copy.searchDetails} · {sample ? copy.sampleEvidence : copy.officialEvidence}
-          <ChevronDown className="ml-auto" size={15} />
-        </summary>
-        <div className="space-y-3 pt-2">
-          {failed && <p role="status" className="text-muted">{copy.evidenceUnavailable}</p>}
-          {!failed && detail === null && evaluation === null && <p role="status" className="text-muted">{copy.loadingEvidence}</p>}
-          {detail?.summary && <p className="text-muted">{detail.summary}</p>}
-          {detail?.window && <p className="text-caption text-muted">{copy.window} · {strings.windowLabels[detail.window.status as keyof typeof strings.windowLabels] ?? detail.window.status}</p>}
-          {detail?.benefits.map((benefit, index) => (
-            <p key={index}>
-              <strong>{benefit.label}</strong>
-              {benefit.amount_inr !== null && ` · ₹${benefit.amount_inr.toLocaleString("en-IN")}`}
-              {benefit.period && ` · ${benefit.period}`}
-              {benefit.conditions && <span className="block text-muted">{benefit.conditions}</span>}
-            </p>
-          ))}
-          {evaluation && (
-            <div className="border-t border-line pt-3 space-y-2">
-              <h4 className="text-caption text-muted">{copy.eligibility} · {copy.appGuidance}</h4>
-              <p className="text-sm font-semibold">{decisionLabel(evaluation.decision, copy)}</p>
-              <p className="text-caption text-muted">{copy.eligibilityNote}</p>
-              {evaluation.conditions.length > 0 && (
-                <div className="grid gap-2">
-                  {evaluation.conditions.map((condition, index) => (
-                    <div key={`${condition.rule_id}:${condition.field}:${index}`} className="rounded-control border border-line bg-panel p-3 flex items-start gap-2">
-                      <span className="text-caption font-medium">{condition.status === "pass" ? copy.conditionPass : condition.status === "fail" ? copy.conditionFail : copy.conditionUnknown}</span>
-                      <div>
-                        <p className="text-sm">{strings.fieldLabels[condition.field as keyof typeof strings.fieldLabels] ?? condition.field}</p>
-                        <p className="text-caption text-muted" lang="en">{condition.reason}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {evaluation.official_references.length > 0 && (
-                <div className="border-t border-line pt-3 space-y-2">
-                  <h4 className="text-caption text-muted">{sample ? copy.sampleEvidence : copy.officialEvidence}</h4>
-                  {evaluation.official_references.map((item) => {
-                    const link = sample ? null : officialLink(item.url);
-                    return (
-                      <div key={item.evidence_id} className="text-sm">
-                        <p>{item.fact}</p>
-                        {link ? (
-                          <a className="source-link" href={link} target="_blank" rel="noreferrer">
-                            {item.locator || copy.officialEvidence} <ArrowUpRight size={14} />
-                          </a>
-                        ) : <p className="text-muted">{item.locator}</p>}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {availabilityBlock(evaluation.availability, strings, copy, sample)}
-            </div>
-          )}
-          {scheme.evidence.length === 0 && evaluation === null && <p className="text-muted">{copy.noEvidence}</p>}
-          {scheme.evidence.map((item) => {
-            const link = sample ? null : officialLink(item.source_url);
-            return (
-              <div key={item.id}>
-                <p>{item.fact}</p>
-                {link ? (
-                  <a className="source-link" href={link} target="_blank" rel="noreferrer">
-                    {item.locator || copy.officialEvidence} <ArrowUpRight size={14} />
-                  </a>
-                ) : <p className="text-muted">{item.locator}</p>}
-              </div>
-            );
-          })}
-          {evaluation && (
-            <DocumentsChecklist
-              sample={sample}
-              evaluation={evaluation}
-              locale={locale}
-            />
-          )}
-        </div>
-      </details>
-      {applyUrl && !sample && (
-        <a className="source-link" href={applyUrl} target="_blank" rel="noreferrer">
-          {copy.application} <ArrowUpRight size={14} />
-        </a>
-      )}
-    </article>
-  );
-}
-
-function availabilityBlock(availability: SchemeEvaluation["availability"], strings: Messages["ui"], copy: Messages["workspace"], sample: boolean) {
-  return (
-    <div className="border-t border-line pt-3 space-y-2">
-      <h4 className="text-caption text-muted">{copy.window}</h4>
-      <p className="text-sm font-semibold">{strings.windowLabels[availability.status as keyof typeof strings.windowLabels] ?? availability.status}</p>
-      <p className="text-caption text-muted">{copy.appGuidance} · <span lang="en">{availability.reason}</span></p>
-      {availability.status === "closed" && sample && <p className="text-caption text-muted">{copy.actionNotAvailable}</p>}
-    </div>
-  );
-}
+import type { Locale } from "../lib/searchState";
+import {
+  datasetKey,
+  rememberSearch,
+  type Bookmark,
+  type RecentSearch,
+} from "../lib/sessionHistory";
+import { useTheme } from "../lib/theme";
+import { AmbientBackdrop } from "./AmbientBackdrop";
+import { BridgeMark } from "./BridgeMark";
+import { Composer, type SessionAttachment } from "./Composer";
+import { LOCALES, Sidebar, type ActiveChecklistSummary } from "./Sidebar";
+import { StructuredAnswerView } from "./StructuredAnswerView";
 
 type Submission = {
   choice?: string;
@@ -180,29 +67,41 @@ type Submission = {
   newQuery?: boolean;
 };
 
-export default function GuidedSearch({ messages }: { messages: Partial<Record<Locale, Messages>> }) {
-  return <MessagesContext.Provider value={messages}><SearchWorkspace /></MessagesContext.Provider>;
+export default function GuidedSearch({
+  messages,
+}: {
+  messages: Partial<Record<Locale, Messages>>;
+}) {
+  return (
+    <MessagesContext.Provider value={messages}>
+      <SearchWorkspace />
+    </MessagesContext.Provider>
+  );
 }
 
 const compactLayout = "(width < 64rem)";
-const ease = "cubic-bezier(0.2, 0.7, 0.25, 1)";
-
-function animate(element: HTMLElement | null, frames: Keyframe[], duration: number) {
-  if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  return element.animate(frames, { duration, easing: ease });
-}
 
 function SearchWorkspace() {
   const [requests] = useState(() => new SearchRequests());
   const [locale, setLocale] = useState<Locale>("en");
-  const [result, setResult] = useState<{ response: SearchResponse; snapshot: SearchSnapshot } | null>(null);
+  const [result, setResult] = useState<{
+    response: SearchResponse;
+    snapshot: SearchSnapshot;
+  } | null>(null);
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<SearchSnapshot | null>(null);
-  const [failed, setFailed] = useState<{ snapshot: SearchSnapshot; submission: Submission; reason: SearchFailure } | null>(null);
+  const [failed, setFailed] = useState<{
+    snapshot: SearchSnapshot;
+    submission: Submission;
+    reason: SearchFailure;
+  } | null>(null);
   const [draftAnswer, setDraftAnswer] = useState("");
   const [answerWarning, setAnswerWarning] = useState(false);
   const [pendingChoice, setPendingChoice] = useState<string>();
-  const [answerEffect, setAnswerEffect] = useState<{ before: number; after: number }>();
+  const [answerEffect, setAnswerEffect] = useState<{
+    before: number;
+    after: number;
+  }>();
   const [reappeared, setReappeared] = useState(false);
   const [fieldHistory, setFieldHistory] = useState<string[]>([]);
   const busy = useRef(false);
@@ -211,8 +110,7 @@ function SearchWorkspace() {
   const [privacyWarning, setPrivacyWarning] = useState(false);
   const [compact, setCompact] = useState(false);
   const [railOpen, setRailOpen] = useState(true);
-  const [paneOpen, setPaneOpen] = useState(true);
-  const [modes, setModes] = useState<Awaited<ReturnType<typeof searchApi.health>> | null>(null);
+  const [modes, setModes] = useState<SearchModes | null>(null);
   const [historyEnabled, setHistoryEnabled] = useState(false);
   const historyOn = useRef(false);
   const historyVersion = useRef(0);
@@ -220,175 +118,78 @@ function SearchWorkspace() {
   const [recent, setRecent] = useState<RecentSearch[]>([]);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const bookmarkRequest = useRef<AbortController | null>(null);
-  const [saved, setSaved] = useState<{ bookmark: Bookmark; summary?: string | null; error?: boolean } | null>(null);
+  const [saved, setSaved] = useState<{
+    bookmark: Bookmark;
+    summary?: string | null;
+    error?: boolean;
+  } | null>(null);
   const [sessionNotice, setSessionNotice] = useState(false);
+  const [attachments, setAttachments] = useState<SessionAttachment[]>([]);
+  const [activeChecklists, setActiveChecklists] = useState<
+    Record<string, ActiveChecklistSummary>
+  >({});
+  const [whyOpen, setWhyOpen] = useState(false);
+
   const currentDataset = useRef<string | null>(null);
   const composing = useRef(false);
   const composer = useRef<HTMLTextAreaElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
-  const workspace = useRef<HTMLDivElement>(null);
-  const welcomeMark = useRef<HTMLDivElement>(null);
-  const composerForm = useRef<HTMLFormElement>(null);
-  const composerStart = useRef<DOMRect | null>(null);
-  const navDialog = useRef<HTMLDialogElement>(null);
-  const resultsDialog = useRef<HTMLDialogElement>(null);
-  const resultsHeading = useRef<HTMLHeadingElement>(null);
-  const resultsContent = useRef<HTMLDivElement>(null);
-  const resultCount = useRef<HTMLSpanElement>(null);
-  const previousCount = useRef(0);
-  const modalTrigger = useRef<HTMLElement | null>(null);
-  const requestFocus = useRef<Element | null>(null);
-  const desktopResultsToggle = useRef<HTMLButtonElement>(null);
   const replyInput = useRef<HTMLInputElement>(null);
   const focusNextStep = useRef<"heading" | "reply" | null>(null);
+  const feedEndRef = useRef<HTMLDivElement>(null);
 
-  const { ui: strings, workspace: copy, controls, session: sessionCopy, failures } = useMessages(locale);
+  const { resolved, setTheme } = useTheme();
+  const {
+    ui: strings,
+    workspace: copy,
+    controls,
+    session: sessionCopy,
+    failures,
+  } = useMessages(locale);
+
   const response = result?.response;
   const snapshot = result?.snapshot;
   const modesInUse = modes;
   const question = response?.question;
-  const backField = fieldHistory.findLast((field) =>
-    field !== question?.field && (snapshot?.answers[field] || snapshot?.skipped_fields.includes(field)),
+  const backField = fieldHistory.findLast(
+    (field) =>
+      field !== question?.field &&
+      (snapshot?.answers[field] || snapshot?.skipped_fields.includes(field)),
   );
   const candidates = response?.results ?? [];
   const shortlist = Boolean(response && !question && !failed);
   const submitted = Boolean(snapshot || pending || failed);
   const privacy = prepareSearch(query);
-  const countMessage = (count: number) => formatMessage(count === 1 ? controls.countOne : controls.count, { count });
-  const datasetLabel = modesInUse?.data_mode === "sample" ? copy.sampleData : modesInUse ? copy.officialData : copy.dataUnknown;
-  const retrievalLabel = modesInUse?.search_mode === "param2" ? copy.paramRetrieval : modesInUse ? copy.keywordRetrieval : copy.retrievalUnknown;
-
+  const countMessage = (count: number) =>
+    formatMessage(count === 1 ? controls.countOne : controls.count, { count });
+  const datasetLabel =
+    modesInUse?.data_mode === "sample"
+      ? copy.sampleData
+      : modesInUse
+        ? copy.officialData
+        : copy.dataUnknown;
+  const retrievalLabel =
+    modesInUse?.search_mode === "param2"
+      ? copy.paramRetrieval
+      : modesInUse
+        ? copy.keywordRetrieval
+        : copy.retrievalUnknown;
   const count = response?.candidate_count;
-  const visibleResults = shortlist ? (candidates.map((scheme) => `${scheme.id}:${scheme.match_state}`).join(",") || "empty") : "";
-  useLayoutEffect(() => {
-    let animation: Animation | undefined;
-    const frame = requestAnimationFrame(() => {
-      animation = animate(welcomeMark.current, [
-        { opacity: 0.5, transform: "translateY(5px)" }, { opacity: 1, transform: "none" },
-      ], 240);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      animation?.cancel();
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const before = composerStart.current;
-    const form = composerForm.current;
-    composerStart.current = null;
-    if (!before || !form || workspace.current?.dataset.keyboard === "true") return;
-    const after = form.getBoundingClientRect();
-    const animation = animate(form, [
-      { transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` },
-      { transform: "none" },
-    ], 260);
-    return () => animation?.cancel();
-  }, [submitted]);
-
-  useEffect(() => {
-    const before = previousCount.current;
-    previousCount.current = count ?? 0;
-    if (count === undefined || count === before) return;
-    const animation = animate(resultCount.current, [{ opacity: 0.55 }, { opacity: 1 }], 180);
-    return () => animation?.cancel();
-  }, [count]);
-
-  useEffect(() => {
-    if (!visibleResults) return;
-    const animation = animate(resultsContent.current, [
-      { opacity: 0.5, transform: "translateY(5px)" }, { opacity: 1, transform: "none" },
-    ], 200);
-    return () => animation?.cancel();
-  }, [visibleResults]);
 
   useLayoutEffect(() => {
     const media = window.matchMedia(compactLayout);
     function updateLayout() {
       setCompact(media.matches);
-      if (!media.matches) {
-        if (navDialog.current?.open) {
-          navDialog.current.close();
-          requestAnimationFrame(() => workspace.current?.querySelector<HTMLButtonElement>(".rail-toggle")?.focus());
-        }
-        if (resultsDialog.current?.matches(":modal")) {
-          resultsDialog.current.close();
-          setPaneOpen(true);
-          requestAnimationFrame(() => resultsHeading.current?.focus());
-        }
-        modalTrigger.current = null;
-      } else if (resultsDialog.current?.contains(document.activeElement)) {
-        workspace.current?.querySelector<HTMLButtonElement>(".mobile-results")?.focus();
-      } else if (document.activeElement?.closest(".rail")) {
-        workspace.current?.querySelector<HTMLButtonElement>(".mobile-nav")?.focus();
-      }
-    }
-
-    const viewport = window.visualViewport;
-    let scrollFrame = 0;
-    function updateViewport() {
-      const shell = workspace.current;
-      if (!shell) return;
-      const field = shell.querySelector<HTMLElement>("input:focus, textarea:focus");
-      cancelAnimationFrame(scrollFrame);
-      if (media.matches && viewport && viewport.scale === 1 &&
-          window.innerHeight - viewport.height > 100 && field) {
-        shell.dataset.keyboard = "true";
-        shell.style.setProperty("--keyboard-height", `${viewport.height}px`);
-        shell.style.setProperty("--keyboard-top", `${viewport.offsetTop}px`);
-        scrollFrame = requestAnimationFrame(() => {
-          if (document.activeElement !== field) return;
-          const rect = field.getBoundingClientRect();
-          if (rect.top < viewport.offsetTop || rect.bottom > viewport.offsetTop + viewport.height) {
-            field.scrollIntoView({ block: "nearest" });
-          }
-        });
+      if (media.matches) {
+        setRailOpen(false);
       } else {
-        delete shell.dataset.keyboard;
-        shell.style.removeProperty("--keyboard-height");
-        shell.style.removeProperty("--keyboard-top");
+        setRailOpen(true);
       }
     }
     updateLayout();
     media.addEventListener("change", updateLayout);
-    media.addEventListener("change", updateViewport);
-    viewport?.addEventListener("resize", updateViewport);
-    viewport?.addEventListener("scroll", updateViewport);
-    document.addEventListener("focusin", updateViewport);
-    document.addEventListener("focusout", updateViewport);
-    return () => {
-      cancelAnimationFrame(scrollFrame);
-      media.removeEventListener("change", updateLayout);
-      media.removeEventListener("change", updateViewport);
-      viewport?.removeEventListener("resize", updateViewport);
-      viewport?.removeEventListener("scroll", updateViewport);
-      document.removeEventListener("focusin", updateViewport);
-      document.removeEventListener("focusout", updateViewport);
-    };
+    return () => media.removeEventListener("change", updateLayout);
   }, []);
-
-  function openModal(dialog: HTMLDialogElement | null, trigger: HTMLElement) {
-    if (!dialog || dialog.open) return;
-    modalTrigger.current = trigger;
-    dialog.showModal();
-    dialog.querySelector<HTMLElement>("[data-dialog-focus]")?.focus();
-  }
-
-  function closeModal(dialog: HTMLDialogElement | null) {
-    if (!dialog?.open) return;
-    dialog.close();
-    modalTrigger.current?.focus();
-    modalTrigger.current = null;
-  }
-
-  function showResults(trigger: HTMLElement) {
-    if (compact) {
-      openModal(resultsDialog.current, trigger);
-    } else {
-      setPaneOpen(true);
-      requestAnimationFrame(() => resultsHeading.current?.focus());
-    }
-  }
 
   function updateDataset(next: SearchModes) {
     datasetVersion.current += 1;
@@ -396,6 +197,7 @@ function SearchWorkspace() {
     if (currentDataset.current && currentDataset.current !== key) {
       setRecent([]);
       setBookmarks([]);
+      setActiveChecklists({});
       bookmarkRequest.current?.abort();
       setSaved(null);
       setResult(null);
@@ -412,9 +214,18 @@ function SearchWorkspace() {
       controller = new AbortController();
       const { signal } = controller;
       const version = datasetVersion.current;
-      searchApi.health(signal).then((health) => {
-        if (!signal.aborted && !busy.current && version === datasetVersion.current) updateDataset(health);
-      }).catch(() => {});
+      searchApi
+        .health(signal)
+        .then((health) => {
+          if (
+            !signal.aborted &&
+            !busy.current &&
+            version === datasetVersion.current
+          ) {
+            updateDataset(health);
+          }
+        })
+        .catch(() => {});
     }
     refresh();
     window.addEventListener("focus", refresh);
@@ -430,11 +241,15 @@ function SearchWorkspace() {
     if (pending || !focusNextStep.current) return;
     const target = focusNextStep.current === "reply" ? replyInput.current : null;
     focusNextStep.current = null;
-    if (!navDialog.current?.open && !resultsDialog.current?.matches(":modal") &&
-        (document.activeElement === requestFocus.current || document.activeElement === document.body)) {
+    if (document.activeElement === document.body) {
       (target ?? stepHeading.current)?.focus();
     }
   }, [pending, result, failed]);
+
+  // Reset whyOpen whenever active question changes
+  useEffect(() => {
+    setWhyOpen(false);
+  }, [question?.question_id]);
 
   function changeQuery(text: string) {
     setQuery(text);
@@ -453,17 +268,17 @@ function SearchWorkspace() {
   }
 
   function newSearch() {
-    closeModal(navDialog.current);
-    if (submitted) composerStart.current = composerForm.current?.getBoundingClientRect() ?? null;
     requests.cancel();
     busy.current = false;
     setPending(null);
     setPendingChoice(undefined);
     setResult(null);
+    setActiveChecklists({});
+    setAttachments([]);
     changeQuery("");
     resetQuestionHistory();
     focusNextStep.current = null;
-    composer.current?.focus();
+    requestAnimationFrame(() => composer.current?.focus());
   }
 
   function clearHistory() {
@@ -499,7 +314,10 @@ function SearchWorkspace() {
     try {
       const detail = await searchApi.scheme(bookmark.id, controller.signal);
       if (controller.signal.aborted) return;
-      if (datasetKey({ ...detail, search_mode: modes?.search_mode ?? "local" }) !== currentDataset.current) {
+      if (
+        datasetKey({ ...detail, search_mode: modes?.search_mode ?? "local" }) !==
+        currentDataset.current
+      ) {
         updateDataset({ ...detail, search_mode: modes?.search_mode ?? "local" });
         return;
       }
@@ -520,72 +338,114 @@ function SearchWorkspace() {
     if (!modes?.catalogue_fingerprint || busy.current) return;
     newSearch();
     setQuery(entry.query);
-    run({ ...entry, locale, catalogue_fingerprint: modes.catalogue_fingerprint }, { newQuery: true });
+    run(
+      { ...entry, locale, catalogue_fingerprint: modes.catalogue_fingerprint },
+      { newQuery: true },
+    );
   }
 
   function run(next: SearchSnapshot, submission: Submission = {}) {
     if (busy.current) return;
     const historyAtSubmission = historyVersion.current;
     busy.current = true;
-    requestFocus.current = document.activeElement;
-    if (!submitted) composerStart.current = composerForm.current?.getBoundingClientRect() ?? null;
 
     function finish(failure?: SearchFailure) {
       busy.current = false;
-      setFailed(failure ? { snapshot: next, submission, reason: failure } : null);
+      setFailed(
+        failure ? { snapshot: next, submission, reason: failure } : null,
+      );
       setPending(null);
       setPendingChoice(undefined);
-      focusNextStep.current = submission.typed && !failure ? "reply" : "heading";
+      focusNextStep.current =
+        submission.typed && !failure ? "reply" : "heading";
     }
 
-    void requests.run(next, {
-      start: () => {
-        setPending(next);
-        setPendingChoice(submission.choice);
-        setFailed(null);
-      },
-      success: (reply) => {
-        updateDataset(reply);
-        if (reply.action === "unavailable") {
-          finish(unavailableReason(reply.warnings));
-          return;
-        }
-        if (submission.newQuery) resetQuestionHistory();
-        const applied = Boolean(submission.answeredField && !reply.clarification);
-        const current: SearchSnapshot = {
-          ...next,
-          catalogue_fingerprint: reply.catalogue_fingerprint ?? undefined,
-          answers: Object.fromEntries(Object.entries(reply.confirmed_answers ?? {}).map(([field, option]) => [field, option.id])),
-          skipped_fields: reply.skipped_fields ?? [],
-          edit_field: applied ? undefined : next.edit_field,
-          show_results: applied && submission.typed ? false : next.show_results,
-        };
-        if (applied && submission.answeredField) {
-          const field = submission.answeredField;
-          setFieldHistory((history) => [...history.filter((previous) => previous !== field), field]);
-          if (snapshot?.edit_field && (snapshot.answers[field] !== current.answers[field] ||
-              snapshot.skipped_fields.includes(field) !== current.skipped_fields.includes(field))) {
-            corrected.current = true;
+    void requests.run(
+      next,
+      {
+        start: () => {
+          setPending(next);
+          setPendingChoice(submission.choice);
+          setFailed(null);
+        },
+        success: (reply) => {
+          updateDataset(reply);
+          if (reply.action === "unavailable") {
+            finish(unavailableReason(reply.warnings));
+            return;
           }
-          if (response) setAnswerEffect({ before: response.candidate_count, after: reply.candidate_count });
-        }
-        const nextId = reply.question?.question_id;
-        if (submission.newQuery || nextId !== question?.question_id || applied || next.edit_field !== snapshot?.edit_field) {
-          setDraftAnswer("");
-          setAnswerWarning(false);
-        }
-        if (nextId !== question?.question_id || submission.newQuery) {
-          setReappeared(Boolean(nextId && !current.edit_field && corrected.current && seenQuestions.current.has(nextId)));
-        }
-        if (nextId) seenQuestions.current.add(nextId);
-        setResult({ response: reply, snapshot: current });
-        if (historyOn.current && historyVersion.current === historyAtSubmission && datasetKey(reply)) {
-          setRecent((items) => rememberSearch(items, current));
-        }
-        finish();
+          if (submission.newQuery) resetQuestionHistory();
+          const applied = Boolean(
+            submission.answeredField && !reply.clarification,
+          );
+          const current: SearchSnapshot = {
+            ...next,
+            catalogue_fingerprint: reply.catalogue_fingerprint ?? undefined,
+            answers: Object.fromEntries(
+              Object.entries(reply.confirmed_answers ?? {}).map(
+                ([field, option]) => [field, option.id],
+              ),
+            ),
+            skipped_fields: reply.skipped_fields ?? [],
+            edit_field: applied ? undefined : next.edit_field,
+            show_results:
+              applied && submission.typed ? false : next.show_results,
+          };
+          if (applied && submission.answeredField) {
+            const field = submission.answeredField;
+            setFieldHistory((history) => [
+              ...history.filter((previous) => previous !== field),
+              field,
+            ]);
+            if (
+              snapshot?.edit_field &&
+              (snapshot.answers[field] !== current.answers[field] ||
+                snapshot.skipped_fields.includes(field) !==
+                  current.skipped_fields.includes(field))
+            ) {
+              corrected.current = true;
+            }
+            if (response)
+              setAnswerEffect({
+                before: response.candidate_count,
+                after: reply.candidate_count,
+              });
+          }
+          const nextId = reply.question?.question_id;
+          if (
+            submission.newQuery ||
+            nextId !== question?.question_id ||
+            applied ||
+            next.edit_field !== snapshot?.edit_field
+          ) {
+            setDraftAnswer("");
+            setAnswerWarning(false);
+          }
+          if (nextId !== question?.question_id || submission.newQuery) {
+            setReappeared(
+              Boolean(
+                nextId &&
+                  !current.edit_field &&
+                  corrected.current &&
+                  seenQuestions.current.has(nextId),
+              ),
+            );
+          }
+          if (nextId) seenQuestions.current.add(nextId);
+          setResult({ response: reply, snapshot: current });
+          if (
+            historyOn.current &&
+            historyVersion.current === historyAtSubmission &&
+            datasetKey(reply)
+          ) {
+            setRecent((items) => rememberSearch(items, current));
+          }
+          finish();
+        },
+        failure: finish,
       },
-      failure: finish,
-    }, submission.typed);
+      submission.typed,
+    );
   }
 
   function search() {
@@ -595,26 +455,48 @@ function SearchWorkspace() {
       return;
     }
     if (!query.trim()) return;
-    run({ query, locale, answers: {}, skipped_fields: [], show_results: false }, { newQuery: true });
+    run(
+      { query, locale, answers: {}, skipped_fields: [], show_results: false },
+      { newQuery: true },
+    );
   }
 
   function choose(option: string) {
-    if (!question || !snapshot || !question.options.some((choice) => choice.id === option)) return;
+    if (
+      !question ||
+      !snapshot ||
+      !question.options.some((choice) => choice.id === option)
+    )
+      return;
     if (option === "view_results") {
-      run({ ...snapshot, locale, edit_field: undefined, show_results: true }, { choice: option });
+      run(
+        { ...snapshot, locale, edit_field: undefined, show_results: true },
+        { choice: option },
+      );
       return;
     }
     const field = question.field;
     const answers = { ...snapshot.answers };
-    const skipped = snapshot.skipped_fields.filter((previous) => previous !== field);
+    const skipped = snapshot.skipped_fields.filter(
+      (previous) => previous !== field,
+    );
     if (option === "unsure") {
       delete answers[field];
       skipped.push(field);
     } else {
       answers[field] = option;
     }
-    run({ ...snapshot, locale, answers, skipped_fields: skipped, edit_field: undefined, show_results: false },
-      { choice: option, answeredField: field });
+    run(
+      {
+        ...snapshot,
+        locale,
+        answers,
+        skipped_fields: skipped,
+        edit_field: undefined,
+        show_results: false,
+      },
+      { choice: option, answeredField: field },
+    );
   }
 
   function submitReply() {
@@ -625,392 +507,772 @@ function SearchWorkspace() {
       return;
     }
     if (!reply.phrase) return;
-    run({ ...snapshot, locale }, {
-      typed: { question_id: question.question_id, text: reply.phrase },
-      answeredField: question.field,
-    });
+    run(
+      { ...snapshot, locale },
+      {
+        typed: { question_id: question.question_id, text: reply.phrase },
+        answeredField: question.field,
+      },
+    );
   }
 
-  const choices = question?.options.filter((option) => !["unsure", "view_results"].includes(option.id)) ?? [];
+  const choices =
+    question?.options.filter(
+      (option) => !["unsure", "view_results"].includes(option.id),
+    ) ?? [];
 
   function edit(field?: string) {
     if (snapshot) run({ ...snapshot, locale, edit_field: field });
   }
 
-  const sessionPanel = (
-    <section className="rail-session rail-text" aria-label={sessionCopy.section}>
-      <label className="flex items-start gap-2">
-        <input type="checkbox" checked={historyEnabled} onChange={(event) => {
-          historyOn.current = event.target.checked;
-          setHistoryEnabled(event.target.checked);
-          if (!event.target.checked) clearHistory();
-        }} />
-        {sessionCopy.enable}
-      </label>
-      <p className="text-muted">{sessionCopy.temporary}</p>
-      {sessionNotice && <p role="status">{sessionCopy.changed}</p>}
-      {historyEnabled && <>
-        <h2 className="status-label">{sessionCopy.recent}</h2>
-        {recent.map((entry) => <div key={entry.query}>
-          <p>{entry.query}</p>
-          <button type="button" className="control" disabled={Boolean(pending)} onClick={() => resume(entry)}
-            aria-label={`${sessionCopy.resume} — ${entry.query}`}>{sessionCopy.resume}</button>
-        </div>)}
-        <button type="button" className="control" disabled={!recent.length} onClick={clearHistory}>{sessionCopy.clearHistory}</button>
-      </>}
-      <h2 className="status-label">{sessionCopy.bookmarks}</h2>
-      {bookmarks.map((bookmark) => <div key={bookmark.id}>
-        <button type="button" className="control" onClick={() => void openBookmark(bookmark)}>{bookmark.name}</button>
-        <button type="button" className="control" onClick={() => removeBookmark(bookmark.id)}
-          aria-label={`${sessionCopy.remove} — ${bookmark.name}`}>{sessionCopy.remove}</button>
-      </div>)}
-      {saved && <article aria-live="polite">
-        <h3>{saved.bookmark.name}</h3>
-        <p className="text-muted">{sessionCopy.savedOnly}</p>
-        {saved.error ? <button type="button" className="control" onClick={() => void openBookmark(saved.bookmark)}>{copy.retry}</button>
-          : <p>{saved.summary === undefined ? copy.loadingEvidence : saved.summary}</p>}
-      </article>}
-      <button type="button" className="control" onClick={clearSession}>{sessionCopy.clearSession}</button>
-    </section>
+  const handleEvaluationLoaded = useCallback(
+    (schemeId: string, schemeName: string, evaluation: SchemeEvaluation) => {
+      setActiveChecklists((prev) => ({
+        ...prev,
+        [schemeId]: { schemeId, schemeName, evaluation },
+      }));
+    },
+    [],
   );
 
   return (
-    <div ref={workspace} className="workspace" data-rail-open={railOpen} data-pane-open={paneOpen} lang={locale}>
-      <aside id="workspace-rail" className="rail" aria-label={copy.workspace}>
-        <div className="rail-header toolbar">
-          <div className="brand"><BridgeMark /><span>LAABH</span></div>
-          <button type="button" className="icon-button rail-toggle" aria-label={railOpen ? copy.closeRail : copy.openRail}
-            aria-controls="rail-content" aria-expanded={railOpen} title={railOpen ? copy.closeRail : copy.openRail}
-            onClick={() => setRailOpen(!railOpen)}>
-            <PanelLeft size={17} />
-          </button>
-        </div>
-        <div id="rail-content" className="rail-content">
-          <button type="button" className="new-search control" onClick={newSearch} title={copy.newSearch}>
-            <Plus size={17} /><span className="rail-text">{copy.newSearch}</span>
-          </button>
-          <div className="rail-section">
-            <p className="status-label rail-text">{copy.workspace}</p>
-            <button type="button" className="rail-active control" title={copy.guidedSearch} onClick={() => {
-              (composer.current ?? stepHeading.current)?.focus();
-            }}>
-              <Search size={16} /><span className="rail-text">{copy.guidedSearch}</span>
-            </button>
-          </div>
-          {!compact && sessionPanel}
-          <div className="dataset">
-            <FlaskConical size={17} className="text-accent" />
-            <div className="rail-text">
-              <p className="dataset-title">{datasetLabel}</p>
-              <p className="text-muted">{retrievalLabel}</p>
-            </div>
-            <span className="compact-data">{datasetLabel}<br />{retrievalLabel}</span>
-          </div>
-        </div>
-      </aside>
+    <div
+      className="relative flex h-dvh w-full overflow-hidden text-ink"
+      lang={locale}
+    >
+      <AmbientBackdrop />
 
-      <dialog ref={navDialog} id="mobile-navigation" className="mobile-dialog navigation-drawer"
-        aria-labelledby="navigation-heading" onCancel={(event) => {
-          event.preventDefault();
-          closeModal(navDialog.current);
-        }}>
-        <div className="toolbar">
-          <h2 id="navigation-heading" className="font-semibold" tabIndex={-1} data-dialog-focus>{copy.navigation}</h2>
-          <button type="button" className="icon-button ml-auto" aria-label={copy.closeNavigation}
-            onClick={() => closeModal(navDialog.current)}><X size={19} /></button>
-        </div>
-        <nav className="drawer-content" aria-label={copy.navigation}>
-          <button type="button" className="new-search control" onClick={newSearch}><Plus size={17} />{copy.newSearch}</button>
-          <p className="dataset-title">{datasetLabel}</p>
-          <p className="text-muted">{retrievalLabel}</p>
-          {compact && sessionPanel}
-        </nav>
-      </dialog>
+      {/* Collapsible Left Navigation Sidebar */}
+      <Sidebar
+        open={railOpen}
+        compact={compact}
+        onClose={() => setRailOpen(false)}
+        locale={locale}
+        onLocaleChange={setLocale}
+        pending={Boolean(pending)}
+        onNewSearch={newSearch}
+        historyEnabled={historyEnabled}
+        onToggleHistory={(enabled) => {
+          historyOn.current = enabled;
+          setHistoryEnabled(enabled);
+          if (!enabled) clearHistory();
+        }}
+        recent={recent}
+        onResumeSearch={resume}
+        onClearHistory={clearHistory}
+        bookmarks={bookmarks}
+        onOpenBookmark={openBookmark}
+        onRemoveBookmark={removeBookmark}
+        savedDetail={saved}
+        onCloseSavedDetail={() => setSaved(null)}
+        sessionNotice={sessionNotice}
+        onClearSession={clearSession}
+        datasetLabel={datasetLabel}
+        retrievalLabel={retrievalLabel}
+        activeChecklists={Object.values(activeChecklists)}
+      />
 
-      <main className="centre">
-        <header className="toolbar centre-header">
-          <button type="button" className="control mobile-nav" aria-haspopup="dialog" aria-controls="mobile-navigation"
-            onClick={(event) => openModal(navDialog.current, event.currentTarget)}>
-            <PanelLeft size={17} />{copy.navigation}
-          </button>
-          {submitted
-            ? <h1 className="workspace-title"><Search size={16} /><span>{copy.guidedSearch}</span></h1>
-            : <div className="workspace-title"><Search size={16} /><span>{copy.guidedSearch}</span></div>}
-          <div className="header-controls">
-            <span id="language-label">{copy.language}</span>
-            <label className="language control">
-              <Globe2 size={16} />
-              <select aria-labelledby="language-label" value={locale} disabled={Boolean(pending)} onChange={(event) => {
-                const value = event.target.value as Locale;
-                setLocale(value);
-              }}>
-                {LOCALES.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-              </select>
-              <ChevronDown size={13} />
-            </label>
-            <button ref={desktopResultsToggle} type="button" className="icon-button pane-toggle" title={paneOpen ? copy.closeResults : copy.openResults}
-              aria-label={paneOpen ? copy.closeResults : copy.openResults} aria-controls="results-pane"
-              aria-expanded={paneOpen}
-              onClick={() => setPaneOpen(!paneOpen)}>
-              <PanelRight size={17} />
-            </button>
-          </div>
-          <button type="button" className="control mobile-results" aria-haspopup="dialog" aria-controls="results-pane"
-            onClick={(event) => showResults(event.currentTarget)}>
-            <Files size={17} />{copy.matchesDocuments}
-          </button>
-        </header>
-
-        <div className="centre-scroll" data-welcome={!submitted}>
-          <div className={submitted ? "reading-column session" : "reading-column welcome"}>
-            <div className="workflow">
-              <div hidden={submitted}>
-                <div className="welcome-mark" ref={welcomeMark}><BridgeMark size={34} /></div>
-                <h1>{copy.welcome}</h1>
-                <p className="intro">{copy.intro}</p>
-              </div>
-
-              {failed && (
-                <section className="step feedback" role="alert">
-                  <TriangleAlert className="text-accent" size={22} aria-hidden="true" />
-                  <h2 ref={stepHeading} tabIndex={-1}>{copy.unavailable}</h2>
-                  <p>{failures[failed.reason]}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {failed.reason !== "invalid" && failed.reason !== "changed" &&
-                      <button className="control primary" type="button" onClick={() => run({ ...failed.snapshot, locale }, failed.submission)}>{copy.retry}</button>}
-                    <button className="control" type="button" onClick={() => {
-                      setFailed(null);
-                      composer.current?.focus();
-                    }}>{strings.editButton}</button>
-                  </div>
-                </section>
-              )}
-
-              <div role="status" className="sr-only">
-                {count !== undefined ? countMessage(count) : ""}
-              </div>
-              {snapshot && response && (
-                <details className="search-context" open={!compact}>
-                  <summary className="control">{copy.searchContext}</summary>
-                  <div className="query-summary">
-                    <p className="status-label">{copy.yourSearch}</p>
-                    <p>{snapshot.query}</p>
-                  </div>
-                  <div className="criteria">
-                    <div className="text-caption text-muted">
-                      {answerEffect ? formatMessage(answerEffect.after === 1 ? controls.effectOne : controls.effect, answerEffect) : countMessage(response.candidate_count)}
-                    </div>
-                    <h2 className="status-label">{strings.confirmedAnswersLabel}</h2>
-                    {Object.keys(snapshot.answers).length === 0 && <p className="text-caption text-muted">{strings.noAnswersYet}</p>}
-                    {Object.entries(response.confirmed_answers ?? {}).map(([field, option]) => (
-                      <div className="criterion" key={field} data-field={field} data-option-id={option.id}>
-                        <div><strong>{strings.fieldLabels[field as keyof typeof strings.fieldLabels] ?? field}</strong><p>{localizedLabel(locale, option.label, option.labels)}</p></div>
-                        <button className="control" type="button" disabled={Boolean(pending)}
-                          aria-label={`${strings.editButton} ${strings.fieldLabels[field as keyof typeof strings.fieldLabels] ?? field}`}
-                          onClick={() => edit(field)}>{strings.editButton}</button>
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              )}
-
-              <div id="guided-steps" aria-busy={Boolean(pending)} onKeyDown={(event) => {
-                if (event.key === "Enter" && event.repeat) event.preventDefault();
-              }}>
-                {!failed && question && (
-                  <section className="step step-in" key={question.question_id} data-question-id={question.question_id}
-                    aria-labelledby="active-question" onKeyDown={(event) => {
-                      if (pending || event.defaultPrevented || event.repeat || event.nativeEvent.isComposing ||
-                          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-                          !(event.target instanceof HTMLButtonElement) || !/^[1-9]$/.test(event.key)) return;
-                      const option = choices[Number(event.key) - 1];
-                      if (option) {
-                        event.preventDefault();
-                        choose(option.id);
-                      }
-                    }}>
-                    <h2 id="active-question" ref={stepHeading} tabIndex={-1}>{localizedLabel(locale, question.label, question.labels)}</h2>
-                    {reappeared && <p className="text-caption">{controls.reappeared}</p>}
-                    <details className="question-help text-caption text-muted">
-                      <summary className="flex items-center gap-2"><CircleHelp size={16} />{controls.why}</summary>
-                      <p className="mt-2">{localizedLabel(locale, question.why, question.why_labels)}</p>
-                    </details>
-                    {response?.clarification && <p role="alert" className="text-caption">{localizedLabel(locale, response.clarification, response.clarification_labels)}</p>}
-                    <div className="choices grid gap-2">
-                      {choices.map((option, index) => {
-                        const selected = question.current_value === option.id;
-                        return (
-                          <button className="control option" key={option.id} data-option-id={option.id} type="button"
-                            aria-pressed={selected} aria-disabled={Boolean(pending)} data-pending={pendingChoice === option.id}
-                            aria-keyshortcuts={index < 9 ? String(index + 1) : undefined}
-                            onClick={() => choose(option.id)}>
-                            {index < 9 && <kbd className="option-key" aria-hidden="true">{index + 1}</kbd>}
-                            <span className="option-label">{localizedLabel(locale, option.label, option.labels)}</span>
-                            {option.id === question.suggested_option_id && <span className="text-accent">{strings.suggestedBadge}</span>}
-                            {selected && <Check className="ml-auto shrink-0" size={18} aria-hidden="true" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <form className="answer-form" onSubmit={(event) => { event.preventDefault(); submitReply(); }}>
-                      <label className="w-full text-caption font-medium" htmlFor="typed-reply">{controls.reply}</label>
-                      <input id="typed-reply" ref={replyInput} value={draftAnswer} maxLength={256} autoComplete="off"
-                        placeholder={controls.reply} readOnly={Boolean(pending)} onChange={(event) => {
-                          setDraftAnswer(event.target.value);
-                          setAnswerWarning(false);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" && (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229)) {
-                            event.preventDefault();
-                          }
-                        }} />
-                      <button className="control" type="submit" disabled={!draftAnswer.trim() || Boolean(pending)}>
-                        {strings.submitAnswerButton}
-                      </button>
-                      {answerWarning && <p role="alert" className="w-full text-caption text-muted">{copy.privacyWarning}</p>}
-                    </form>
-                    <div className="question-actions">
-                      {snapshot?.edit_field && (
-                        <button className="control" type="button" aria-disabled={Boolean(pending)}
-                          onClick={() => edit()}>{strings.cancelButton}</button>
-                      )}
-                      {!snapshot?.edit_field && backField && (
-                        <button className="control" type="button" aria-disabled={Boolean(pending)}
-                          onClick={() => edit(backField)}><ArrowLeft size={16} />{controls.back}</button>
-                      )}
-                      {question.options.filter((option) => ["unsure", "view_results"].includes(option.id)).map((option) => (
-                        <button className="control" key={option.id} data-option-id={option.id} type="button" aria-disabled={Boolean(pending)}
-                          data-pending={pendingChoice === option.id}
-                          aria-pressed={option.id === "unsure" ? question.current_value === option.id : undefined}
-                          onClick={() => choose(option.id)}>{localizedLabel(locale, option.label, option.labels)}</button>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {!pending && !failed && shortlist && (
-                  <section className="step step-in">
-                    <h2 ref={stepHeading} tabIndex={-1}>{candidates.length ? copy.shortlistReady : copy.noMatches}</h2>
-                    <p>{candidates.length ? copy.shortlistHint : copy.noMatchesHint}</p>
-                    {backField && <button className="control" type="button" onClick={() => edit(backField)}>
-                      <ArrowLeft size={16} />{controls.back}
-                    </button>}
-                    {candidates.length > 0 && <button className="primary control" type="button"
-                      onClick={(event) => showResults(event.currentTarget)}>{copy.matchesDocuments}<ArrowRight size={16} /></button>}
-                  </section>
-                )}
-
-              </div>
-
-              <div id="search-progress">
-                {pending && <p className="loading"><LoaderCircle size={18} className="progress-icon" aria-hidden="true" />{copy.searching}</p>}
-              </div>
-            </div>
-
-            <div className="composer-dock">
-              <form ref={composerForm} className="composer" aria-controls="guided-steps" aria-describedby={pending ? "search-progress" : undefined}
-                onSubmit={(event) => { event.preventDefault(); search(); }}>
-                <label className="composer-label" htmlFor="search-query">{copy.yourSearch}</label>
-                <textarea id="search-query" ref={composer} rows={2} maxLength={1000} autoComplete="off" value={query}
-                  onChange={(event) => changeQuery(event.target.value)}
-                  placeholder={copy.placeholder}
-                  aria-describedby={privacyWarning ? "search-privacy search-warning" : "search-privacy"}
-                  onCompositionStart={() => { composing.current = true; }}
-                  onCompositionEnd={() => { composing.current = false; }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" || event.shiftKey || composing.current ||
-                        event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-                    event.preventDefault();
-                    if (!event.repeat) event.currentTarget.form?.requestSubmit();
-                  }} />
-                <p className="px-4 pb-2 text-caption text-muted" id="search-privacy">
-                  {copy.privacy}
-                </p>
-                {privacyWarning && (
-                  <div className="mx-4 mb-3 space-y-2">
-                    <p id="search-warning" role="alert">{copy.privacyWarning}</p>
-                    <button className="control border border-line" type="button" onClick={() => {
-                      changeQuery(privacy.phrase);
-                      composer.current?.focus();
-                    }}>{copy.privacyRemove}</button>
-                  </div>
-                )}
-                <div className="composer-footer">
-                  <span>{copy.inputLanguages}</span>
-                  <button className="control primary" type="submit" disabled={!query.trim()} aria-disabled={Boolean(pending)}>
-                    {strings.searchButton}<ArrowRight size={17} />
-                  </button>
-                </div>
-              </form>
-
-              <details className="mt-3 text-caption text-muted">
-                <summary className="w-fit py-2 font-medium">{copy.voiceTitle}</summary>
-                <p>{copy.voiceHelp}</p>
-              </details>
-
-              {!submitted && (
-                <div className="examples">
-                  <p className="status-label">{copy.examples}</p>
-                  {EXAMPLE_QUERIES.map((example) => (
-                    <button className="example control" key={example.query} type="button" onClick={() => {
-                      changeQuery(example.query);
-                      composer.current?.focus();
-                    }}>
-                      <span className="example-icon"><GraduationCap size={19} /></span>
-                      <span className="example-copy"><strong>{copy[example.id]}</strong><span lang={example.lang}>{example.query}</span></span>
-                      <ArrowDownRight size={17} className="ml-auto shrink-0 text-muted" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        <footer className="session-footer"><ShieldCheck size={15} />{copy.privateSession}</footer>
-      </main>
-
-      <dialog ref={resultsDialog} id="results-pane" className="mobile-dialog results-pane"
-        open={!compact} aria-labelledby="results-heading" inert={!compact && !paneOpen}
-        onCancel={(event) => {
-          event.preventDefault();
-          closeModal(resultsDialog.current);
-        }}>
-        <div className="toolbar results-header">
-          <Files size={17} className="text-muted" />
-          <h2 id="results-heading" ref={resultsHeading} tabIndex={-1} data-dialog-focus>{copy.matchesDocuments}</h2>
-          {!failed && <span ref={resultCount} className="result-count" aria-label={countMessage(count ?? 0)}>{count ?? 0}</span>}
-          <button type="button" className="icon-button ml-auto" aria-label={copy.closeResults} title={copy.closeResults}
-            onClick={() => {
-              if (compact) {
-                closeModal(resultsDialog.current);
-              } else {
-                setPaneOpen(false);
-                requestAnimationFrame(() => desktopResultsToggle.current?.focus());
-              }
-            }}>{compact ? <X size={19} /> : <PanelRight size={17} />}</button>
-        </div>
-        <div className="results-scroll">
-          <div ref={resultsContent}>
-            {shortlist && candidates.length > 0 ? (
-              <div className="result-list" key={`${datasetKey(response)}:${snapshot?.query}`}>
-                {candidates.map((scheme) => <SchemeCard key={scheme.id} scheme={scheme} locale={locale} answers={snapshot?.answers ?? {}}
-                  bookmarkAction={response && datasetKey(response) ? bookmarks.some((item) => item.id === scheme.id)
-                    ? { label: sessionCopy.remove, run: () => removeBookmark(scheme.id) }
-                    : { label: sessionCopy.save, run: () => setBookmarks((items) =>
-                      items.some((item) => item.id === scheme.id) ? items : [...items, { id: scheme.id, name: scheme.name ?? scheme.id }]) }
-                    : undefined} />)}
-              </div>
-            ) : (
-              <div className="empty-results">
-                <div className="empty-icon"><Files size={24} /></div>
-                <h3>{failed ? copy.unavailable : shortlist ? copy.noMatches : copy.noResultsYet}</h3>
-                <p>{failed ? failures[failed.reason] : shortlist ? copy.noMatchesHint : question ? copy.waitForAnswers : copy.resultsHint}</p>
+      {/* Main Central Workspace */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Minimal Top Navigation (40px md control height, 8px+ gaps) */}
+        <header className="flex h-14 shrink-0 items-center justify-between gap-2 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            {(!railOpen || compact) && (
+              <GlassButton
+                size="md"
+                className="w-10 !px-0"
+                aria-label={copy.openRail}
+                title={copy.openRail}
+                onClick={() => setRailOpen(true)}
+              >
+                <PanelLeft size={17} />
+              </GlassButton>
+            )}
+            {(!railOpen || compact) && (
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold tracking-[0.14em] text-ink">
+                  LAABH
+                </span>
               </div>
             )}
+            {modesInUse && (
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                  modesInUse.data_mode === "sample"
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                    : "border-accent-border bg-accent-soft text-accent"
+                }`}
+              >
+                {modesInUse.data_mode === "sample" ? "Sample" : "Live"}
+              </span>
+            )}
           </div>
-        </div>
-        <div className="results-footer"><FileCheck2 size={15} />{modesInUse?.data_mode === "sample" ? copy.sampleEvidence : datasetLabel}</div>
-      </dialog>
+
+          <div className="flex items-center gap-2">
+            <GlassDropdownMenu key={`header-lang-${resolved}`}>
+              <GlassDropdownMenuTrigger
+                aria-label={copy.language}
+                className="h-10 gap-1.5 px-3.5 text-xs font-medium"
+              >
+                <Globe2 size={15} />
+                <span className="hidden sm:inline">
+                  {LOCALES.find((l) => l.id === locale)?.label ?? "English"}
+                </span>
+              </GlassDropdownMenuTrigger>
+              <GlassDropdownMenuContent>
+                {LOCALES.map((loc) => (
+                  <GlassDropdownMenuItem
+                    key={loc.id}
+                    disabled={Boolean(pending)}
+                    onSelect={() => setLocale(loc.id)}
+                  >
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span>{loc.label}</span>
+                      {locale === loc.id && <Check size={14} className="text-accent" />}
+                    </span>
+                  </GlassDropdownMenuItem>
+                ))}
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
+
+            <GlassButton
+              key={`header-theme-${resolved}`}
+              size="md"
+              className="w-10 !px-0"
+              aria-label={
+                resolved === "dark" ? sessionCopy.themeLight : sessionCopy.themeDark
+              }
+              title={
+                resolved === "dark" ? sessionCopy.themeLight : sessionCopy.themeDark
+              }
+              onClick={() => setTheme(resolved === "dark" ? "light" : "dark")}
+            >
+              {resolved === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            </GlassButton>
+          </div>
+        </header>
+
+        {/* Central Guided-Search Workspace */}
+        {!submitted ? (
+          /* Initial Welcome Screen */
+          <main className="laabh-scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="flex w-full max-w-[780px] flex-col items-center text-center"
+            >
+              <div className="mb-5 grid size-14 place-items-center rounded-2xl border border-line bg-panel/80 text-accent shadow-sm backdrop-blur-md">
+                <BridgeMark size={28} />
+              </div>
+
+              <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                {copy.welcome}
+              </h1>
+              <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
+                {copy.intro}
+              </p>
+
+              <div className="mt-8 w-full text-left">
+                <Composer
+                  locale={locale}
+                  query={query}
+                  onQueryChange={changeQuery}
+                  onSubmit={search}
+                  pending={Boolean(pending)}
+                  submitted={false}
+                  privacyWarning={privacyWarning}
+                  sanitizedPhrase={privacy.phrase}
+                  onApplySanitized={changeQuery}
+                  textareaRef={composer}
+                  attachments={attachments}
+                  onAddAttachments={(files) =>
+                    setAttachments((prev) => [...prev, ...files])
+                  }
+                  onUpdateAttachment={(id, patch) =>
+                    setAttachments((prev) =>
+                      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+                    )
+                  }
+                  onRemoveAttachment={(id) =>
+                    setAttachments((prev) => prev.filter((f) => f.id !== id))
+                  }
+                />
+              </div>
+
+              {/* Understated example searches */}
+              <div className="mt-8 w-full max-w-[680px]">
+                <p className="mb-3 text-xs font-medium uppercase tracking-wider text-faint">
+                  {modesInUse?.data_mode === "sample"
+                    ? copy.examples
+                    : copy.examplesReal}
+                </p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {EXAMPLE_QUERIES.map((example) => {
+                    const exampleTitle =
+                      example.id === "exampleNone" &&
+                      modesInUse?.data_mode !== "sample"
+                        ? copy.exampleNoneReal
+                        : copy[example.id];
+                    return (
+                      <button
+                        key={example.query}
+                        type="button"
+                        onClick={() => {
+                          changeQuery(example.query);
+                          composer.current?.focus();
+                        }}
+                        className="group flex flex-col items-start gap-1.5 rounded-2xl border border-line bg-panel/60 p-3.5 text-left transition-all hover:border-accent-border hover:bg-panel"
+                      >
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-ink group-hover:text-accent">
+                          <GraduationCap size={14} className="text-accent" />
+                          {exampleTitle}
+                        </span>
+                        <span
+                          lang={example.lang}
+                          className="line-clamp-2 text-xs leading-relaxed text-muted"
+                        >
+                          {example.query}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </motion.div>
+          </main>
+        ) : (
+          /* Active Search Conversation & Inline Results */
+          <main className="flex min-h-0 flex-1 flex-col">
+            <div className="laabh-scroll flex-1 overflow-y-auto px-4 pt-3 pb-6 sm:px-6">
+              <div
+                id="guided-steps"
+                aria-busy={Boolean(pending)}
+                className="mx-auto w-full max-w-[780px] space-y-6"
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && event.repeat)
+                    event.preventDefault();
+                }}
+              >
+                <div role="status" className="sr-only">
+                  {count !== undefined ? countMessage(count) : ""}
+                </div>
+
+                {/* User Query & Confirmed Criteria */}
+                {snapshot && response && (
+                  <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="space-y-3"
+                  >
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] rounded-2xl rounded-br-md border border-line bg-panel/90 px-4 py-3 text-sm leading-relaxed text-ink shadow-xs">
+                        <p className="mb-0.5 text-[11px] font-medium uppercase tracking-wider text-muted">
+                          {copy.yourSearch}
+                        </p>
+                        <p>{snapshot.query}</p>
+                      </div>
+                    </div>
+
+                    {/* Confirmed Answers Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/50 px-4 py-2.5 text-xs">
+                      <span className="font-medium text-muted">
+                        {answerEffect
+                          ? formatMessage(
+                              answerEffect.after === 1
+                                ? controls.effectOne
+                                : controls.effect,
+                              answerEffect,
+                            )
+                          : countMessage(response.candidate_count)}
+                      </span>
+                      {Object.keys(response.confirmed_answers ?? {}).length >
+                        0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {Object.entries(response.confirmed_answers ?? {}).map(
+                            ([field, option]) => (
+                              <button
+                                key={field}
+                                type="button"
+                                disabled={Boolean(pending)}
+                                onClick={() => edit(field)}
+                                aria-label={`${strings.editButton} ${
+                                  strings.fieldLabels[
+                                    field as keyof typeof strings.fieldLabels
+                                  ] ?? field
+                                }`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised/80 px-2.5 py-1 text-xs text-ink transition-colors hover:border-accent-border hover:text-accent disabled:opacity-50"
+                              >
+                                <span className="text-muted">
+                                  {strings.fieldLabels[
+                                    field as keyof typeof strings.fieldLabels
+                                  ] ?? field}
+                                  :
+                                </span>
+                                <span className="font-medium">
+                                  {localizedLabel(
+                                    locale,
+                                    option.label,
+                                    option.labels,
+                                  )}
+                                </span>
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </motion.section>
+                )}
+
+                {/* Failure / Unavailable State */}
+                {failed && (
+                  <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    role="alert"
+                    className="space-y-3 rounded-2xl border border-accent-border bg-accent-soft p-5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <TriangleAlert
+                        className="shrink-0 text-accent"
+                        size={20}
+                        aria-hidden="true"
+                      />
+                      <h2
+                        ref={stepHeading}
+                        tabIndex={-1}
+                        className="text-base font-semibold text-ink outline-none"
+                      >
+                        {copy.unavailable}
+                      </h2>
+                    </div>
+                    <p className="text-sm text-muted">
+                      {failures[failed.reason]}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {failed.reason !== "invalid" &&
+                        failed.reason !== "changed" && (
+                          <GlassButton
+                            material="tinted"
+                            size="sm"
+                            className="bg-accent text-accent-ink"
+                            onClick={() =>
+                              run(
+                                { ...failed.snapshot, locale },
+                                failed.submission,
+                              )
+                            }
+                          >
+                            {copy.retry}
+                          </GlassButton>
+                        )}
+                      <GlassButton
+                        size="sm"
+                        onClick={() => {
+                          setFailed(null);
+                          composer.current?.focus();
+                        }}
+                      >
+                        {strings.editButton}
+                      </GlassButton>
+                    </div>
+                  </motion.section>
+                )}
+
+                {/* Clarifying Question Step */}
+                <AnimatePresence mode="wait">
+                  {!failed && question && (
+                    <motion.section
+                      key={question.question_id}
+                      data-question-id={question.question_id}
+                      aria-labelledby="active-question"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      onKeyDown={(event) => {
+                        if (
+                          pending ||
+                          event.defaultPrevented ||
+                          event.repeat ||
+                          event.nativeEvent.isComposing ||
+                          event.altKey ||
+                          event.ctrlKey ||
+                          event.metaKey ||
+                          event.shiftKey ||
+                          !(event.target instanceof HTMLButtonElement) ||
+                          !/^[1-9]$/.test(event.key)
+                        )
+                          return;
+                        const option = choices[Number(event.key) - 1];
+                        if (option) {
+                          event.preventDefault();
+                          choose(option.id);
+                        }
+                      }}
+                      className="space-y-4 rounded-2xl border border-line bg-panel/75 p-5 sm:p-6"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-accent">
+                          <Sparkles size={13} />
+                          <span>{copy.clarification}</span>
+                        </div>
+                        <h2
+                          id="active-question"
+                          ref={stepHeading}
+                          tabIndex={-1}
+                          className="text-xl font-semibold leading-snug text-ink outline-none sm:text-2xl"
+                        >
+                          {localizedLabel(
+                            locale,
+                            question.label,
+                            question.labels,
+                          )}
+                        </h2>
+                        {reappeared && (
+                          <p className="text-xs text-accent">
+                            {controls.reappeared}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Expandable Why this question? */}
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setWhyOpen((prev) => !prev)}
+                          aria-expanded={whyOpen}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+                        >
+                          <CircleHelp size={14} />
+                          <span>{controls.why}</span>
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {whyOpen && (
+                            <motion.p
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.18 }}
+                              className="mt-2 overflow-hidden text-xs leading-relaxed text-muted"
+                            >
+                              {localizedLabel(
+                                locale,
+                                question.why,
+                                question.why_labels,
+                              )}
+                            </motion.p>
+                          )}
+                        </AnimatePresence>
+                      </div>
+
+                      {response?.clarification && (
+                        <p
+                          role="alert"
+                          className="rounded-xl border border-accent-border bg-accent-soft px-3.5 py-2 text-xs text-ink"
+                        >
+                          {localizedLabel(
+                            locale,
+                            response.clarification,
+                            response.clarification_labels,
+                          )}
+                        </p>
+                      )}
+
+                      {/* Question Choices with Liquid Glass Buttons */}
+                      <div className="choices flex flex-wrap gap-2.5">
+                        {choices.map((option, index) => {
+                          const selected = question.current_value === option.id;
+                          return (
+                            <GlassButton
+                              key={option.id}
+                              type="button"
+                              size="md"
+                              material={selected ? "tinted" : "clear"}
+                              data-option-id={option.id}
+                              data-pending={pendingChoice === option.id}
+                              aria-pressed={selected}
+                              aria-disabled={Boolean(pending)}
+                              aria-keyshortcuts={
+                                index < 9 ? String(index + 1) : undefined
+                              }
+                              onClick={() => choose(option.id)}
+                              className={`justify-start text-left ${
+                                selected ? "bg-accent text-accent-ink" : ""
+                              }`}
+                            >
+                              {index < 9 && (
+                                <kbd
+                                  aria-hidden="true"
+                                  className={`grid size-5 shrink-0 place-items-center rounded-md border text-[11px] font-mono ${
+                                    selected
+                                      ? "border-accent-ink/30 text-accent-ink"
+                                      : "border-line text-muted"
+                                  }`}
+                                >
+                                  {index + 1}
+                                </kbd>
+                              )}
+                              <span>
+                                {localizedLabel(
+                                  locale,
+                                  option.label,
+                                  option.labels,
+                                )}
+                              </span>
+                              {option.id === question.suggested_option_id && (
+                                <span
+                                  className={`text-[11px] font-medium ${
+                                    selected ? "text-accent-ink/90" : "text-accent"
+                                  }`}
+                                >
+                                  · {strings.suggestedBadge}
+                                </span>
+                              )}
+                              {selected && (
+                                <Check
+                                  size={15}
+                                  className="ml-1 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </GlassButton>
+                          );
+                        })}
+                      </div>
+
+                      {/* Inline Typed Reply */}
+                      <form
+                        className="flex flex-wrap items-center gap-2 pt-1"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          submitReply();
+                        }}
+                      >
+                        <label className="sr-only" htmlFor="typed-reply">
+                          {controls.reply}
+                        </label>
+                        <div className="min-w-[200px] flex-1">
+                          <GlassInput
+                            id="typed-reply"
+                            ref={replyInput}
+                            value={draftAnswer}
+                            maxLength={256}
+                            autoComplete="off"
+                            placeholder={controls.reply}
+                            readOnly={Boolean(pending)}
+                            onChange={(event) => {
+                              setDraftAnswer(event.target.value);
+                              setAnswerWarning(false);
+                            }}
+                            onKeyDown={(event) => {
+                              if (
+                                event.key === "Enter" &&
+                                (event.nativeEvent.isComposing ||
+                                  event.nativeEvent.keyCode === 229)
+                              ) {
+                                event.preventDefault();
+                              }
+                            }}
+                          />
+                        </div>
+                        <GlassButton
+                          type="submit"
+                          size="md"
+                          disabled={!draftAnswer.trim() || Boolean(pending)}
+                        >
+                          {strings.submitAnswerButton}
+                        </GlassButton>
+                        {answerWarning && (
+                          <p
+                            role="alert"
+                            className="w-full text-xs text-accent"
+                          >
+                            {copy.privacyWarning}
+                          </p>
+                        )}
+                      </form>
+
+                      {/* Question Navigation Actions */}
+                      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                        {snapshot?.edit_field && (
+                          <GlassButton
+                            type="button"
+                            size="sm"
+                            aria-disabled={Boolean(pending)}
+                            onClick={() => edit()}
+                          >
+                            {strings.cancelButton}
+                          </GlassButton>
+                        )}
+                        {!snapshot?.edit_field && backField && (
+                          <GlassButton
+                            type="button"
+                            size="sm"
+                            aria-disabled={Boolean(pending)}
+                            icon={<ArrowLeft size={14} />}
+                            onClick={() => edit(backField)}
+                          >
+                            {controls.back}
+                          </GlassButton>
+                        )}
+                        {question.options
+                          .filter((option) =>
+                            ["unsure", "view_results"].includes(option.id),
+                          )
+                          .map((option) => (
+                            <GlassButton
+                              key={option.id}
+                              type="button"
+                              size="sm"
+                              data-option-id={option.id}
+                              data-pending={pendingChoice === option.id}
+                              aria-disabled={Boolean(pending)}
+                              aria-pressed={
+                                option.id === "unsure"
+                                  ? question.current_value === option.id
+                                  : undefined
+                              }
+                              onClick={() => choose(option.id)}
+                            >
+                              {localizedLabel(
+                                locale,
+                                option.label,
+                                option.labels,
+                              )}
+                            </GlassButton>
+                          ))}
+                      </div>
+                    </motion.section>
+                  )}
+                </AnimatePresence>
+
+                {/* Inline Results / Shortlist */}
+                {!pending && !failed && shortlist && (
+                  <motion.section
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    className="space-y-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2
+                          ref={stepHeading}
+                          tabIndex={-1}
+                          className="text-xl font-semibold tracking-tight text-ink outline-none"
+                        >
+                          {candidates.length
+                            ? copy.shortlistReady
+                            : copy.noMatches}
+                        </h2>
+                        <p className="mt-0.5 text-sm text-muted">
+                          {candidates.length
+                            ? copy.shortlistHint
+                            : copy.noMatchesHint}
+                        </p>
+                      </div>
+                      {backField && (
+                        <GlassButton
+                          type="button"
+                          size="sm"
+                          icon={<ArrowLeft size={14} />}
+                          onClick={() => edit(backField)}
+                        >
+                          {controls.back}
+                        </GlassButton>
+                      )}
+                    </div>
+
+                    {candidates.length > 0 && (
+                      <div
+                        className="space-y-4"
+                        key={`${datasetKey(response)}:${snapshot?.query}`}
+                      >
+                        <StructuredAnswerView
+                          query={snapshot?.query ?? query}
+                          locale={locale}
+                          results={candidates}
+                          confirmedAnswers={snapshot?.answers ?? {}}
+                          confirmedAnswerLabels={response?.confirmed_answers}
+                          attachments={attachments}
+                          bookmarks={bookmarks}
+                          canBookmark={Boolean(response && datasetKey(response))}
+                          onToggleBookmark={(scheme) => {
+                            const isBookmarked = bookmarks.some((item) => item.id === scheme.id);
+                            if (isBookmarked) {
+                              removeBookmark(scheme.id);
+                            } else {
+                              setBookmarks((items) =>
+                                items.some((item) => item.id === scheme.id)
+                                  ? items
+                                  : [...items, { id: scheme.id, name: scheme.name ?? scheme.id }],
+                              );
+                            }
+                          }}
+                        />
+                      </div>
+                    )}
+                  </motion.section>
+                )}
+
+                {/* Loading indicator */}
+                {pending && (
+                  <div
+                    id="search-progress"
+                    className="flex items-center gap-2.5 rounded-2xl border border-line bg-panel/60 px-4 py-3 text-sm text-muted"
+                  >
+                    <LoaderCircle
+                      size={17}
+                      className="animate-spin text-accent"
+                      aria-hidden="true"
+                    />
+                    <span>{copy.searching}</span>
+                  </div>
+                )}
+
+                <div ref={feedEndRef} />
+              </div>
+            </div>
+
+            {/* Floating Bottom Composer */}
+            <div className="shrink-0 px-4 pt-1 pb-3 sm:px-6 sm:pb-4">
+              <div className="mx-auto w-full max-w-[780px]">
+                <Composer
+                  locale={locale}
+                  query={query}
+                  onQueryChange={changeQuery}
+                  onSubmit={search}
+                  pending={Boolean(pending)}
+                  submitted={true}
+                  privacyWarning={privacyWarning}
+                  sanitizedPhrase={privacy.phrase}
+                  onApplySanitized={changeQuery}
+                  textareaRef={composer}
+                  attachments={attachments}
+                  onAddAttachments={(files) =>
+                    setAttachments((prev) => [...prev, ...files])
+                  }
+                  onUpdateAttachment={(id, patch) =>
+                    setAttachments((prev) =>
+                      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+                    )
+                  }
+                  onRemoveAttachment={(id) =>
+                    setAttachments((prev) => prev.filter((f) => f.id !== id))
+                  }
+                />
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-faint">
+                  <ShieldCheck size={12} />
+                  <span>{copy.privateSession}</span>
+                </p>
+              </div>
+            </div>
+          </main>
+        )}
+      </div>
     </div>
   );
 }

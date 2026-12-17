@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import date
 from typing import Literal
 
 from app.catalogue import (
@@ -13,13 +14,18 @@ from app.catalogue import (
     LogicalOp,
     Question,
     RuleExpression,
-    RuleGroup,
     RulePredicate,
-    ScalarValue,
     SchemeRecord,
     WindowStatus,
 )
-from app.eligibility.evaluator import compare_integer_interval
+from app.eligibility.evaluator import ALL_INDIA_MARKERS, RESIDENCE_FIELDS, compare_integer_interval
+from app.guided_search.adaptive import (
+    ADAPTIVE_QUESTIONS,
+    DOMAIN_QUESTION_ORDER,
+    MAX_ADAPTIVE_ANSWERS,
+    adaptive_score_boost,
+    detect_domain,
+)
 from app.guided_search.expense_parser import (
     ExpenseIntent,
     extract_query_suggestions,
@@ -58,7 +64,7 @@ from app.text_norm import normalize_tokens
 _TOKEN_RE = re.compile(r"[a-z0-9]+|[\u0900-\u097f]+")
 _NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 
-_HOSTEL_DOC_TOKENS = ("hostel", "lodging", "rent agreement", "pg", "आवास", "छात्रावास")
+_HOSTEL_DOC_TOKENS = ("hostel", "lodging", "rent agreement", "rental agreement", "pg", "आवास", "छात्रावास")
 
 _LOCALE_TEXT: dict[str, dict[Locale, str]] = {
     "ok": {
@@ -114,6 +120,48 @@ _FIELD_SYNONYMS: dict[str, dict[str, tuple[str, ...]]] = {
         "Rajasthan": ("rajasthan", "rj", "राजस्थान", "jaipur"),
         "Maharashtra": ("maharashtra", "mh", "महाराष्ट्र", "pune", "mumbai"),
         "Puducherry": ("puducherry", "pondicherry", "py", "पुडुचेरी"),
+    },
+    "permanent_residence": {
+        "Maharashtra": ("maharashtra", "mh", "महाराष्ट्र", "pune", "mumbai", "nagpur"),
+        "Assam": ("assam", "as", "असम", "guwahati"),
+        "Chhattisgarh": ("chhattisgarh", "cg", "छत्तीसगढ़", "raipur"),
+        "Gujarat": ("gujarat", "gj", "गुजरात", "surat", "ahmedabad", "vadodara"),
+        "Rajasthan": ("rajasthan", "rj", "राजस्थान", "jaipur"),
+        "Andhra Pradesh": ("andhra pradesh", "andhra", "ap", "आंध्र प्रदेश"),
+        "Karnataka": ("karnataka", "ka", "कर्नाटक", "bengaluru", "bangalore"),
+        "Kerala": ("kerala", "kl", "केरल"),
+        "Tamil Nadu": ("tamil nadu", "tn", "तमिलनाडु", "chennai"),
+        "Telangana": ("telangana", "ts", "तेलंगाना", "hyderabad"),
+        "Uttar Pradesh": ("uttar pradesh", "up", "उत्तर प्रदेश", "lucknow"),
+        "Uttarakhand": ("uttarakhand", "uk", "उत्तराखंड", "dehradun"),
+        "West Bengal": ("west bengal", "wb", "पश्चिम बंगाल", "kolkata"),
+        "Haryana": ("haryana", "hr", "हरियाणा"),
+        "Himachal Pradesh": ("himachal pradesh", "hp", "हिमाचल प्रदेश"),
+        "Punjab": ("punjab", "pb", "पंजाब"),
+        "Jharkhand": ("jharkhand", "jh", "झारखंड", "ranchi"),
+        "Madhya Pradesh": ("madhya pradesh", "mp", "मध्य प्रदेश", "bhopal"),
+        "Goa": ("goa", "गोवा"),
+        "Meghalaya": ("meghalaya", "ml", "मेघालय", "shillong"),
+        "Nagaland": ("nagaland", "nl", "नागालैंड"),
+        "Tripura": ("tripura", "tr", "त्रिपुरा"),
+        "Puducherry": ("puducherry", "pondicherry", "py", "पुडुचेरी"),
+        "Jammu and Kashmir": ("jammu", "kashmir", "j&k", "जम्मू", "कश्मीर"),
+        "Ladakh": ("ladakh", "लद्दाख", "leh"),
+        "Dadra and Nagar Haveli and Daman and Diu": ("dadra", "nagar haveli", "daman", "diu"),
+    },
+    "social_category": {
+        "SC": ("sc", "scheduled caste", "अनुसूचित जाति"),
+        "ST": ("st", "scheduled tribe", "अनुसूचित जनजाति"),
+        "OBC": ("obc", "other backward", "अन्य पिछड़ा वर्ग"),
+        "EBC": ("ebc", "economically backward"),
+        "EWS": ("ews", "economically weaker"),
+        "SEBC": ("sebc", "socially and educationally backward"),
+        "General": ("general", "unreserved", "सामान्य"),
+    },
+    "applicant_gender": {
+        "female": ("female", "woman", "women", "girl", "girls", "mahila", "lady", "महिला", "लड़की"),
+        "male": ("male", "man", "men", "boy", "boys", "purush", "पुरुष", "लड़का"),
+        "other": ("other", "transgender", "अन्य"),
     },
     "accommodation_type": {
         "public_hostel": ("public", "government", "govt", "aided", "sarkari", "सरकारी", "सहायता प्राप्त"),
@@ -231,8 +279,13 @@ def _eval_predicate(
 
     if pred.field in RANGES:
         interval = RANGES[pred.field].get(raw_answer)
-        units = ("INR", "year") if pred.field == "annual_family_income" else ("years", None)
-        if interval is None or (pred.unit, pred.period) != units:
+        if pred.field == "annual_family_income":
+            valid_unit_period = (pred.unit, pred.period) == ("INR", "year")
+        elif pred.field == "family_annual_income":
+            valid_unit_period = pred.unit == "INR" and pred.period in ("annual", "year")
+        else:
+            valid_unit_period = (pred.unit, pred.period) == ("years", None)
+        if interval is None or not valid_unit_period:
             return None, False
         return compare_integer_interval(interval, op.value, expected), False
 
@@ -314,6 +367,48 @@ def _eval_expression(
     return None, False, matched, failed, unresolved
 
 
+_ALL_INDIA_FOLDED: frozenset[str] = frozenset(m.casefold() for m in ALL_INDIA_MARKERS)
+
+
+def _expression_has_residence_field(expr: RuleExpression) -> bool:
+    if isinstance(expr, RulePredicate):
+        return expr.field in RESIDENCE_FIELDS
+    return any(_expression_has_residence_field(child) for child in expr.children)
+
+
+def _scheme_is_jurisdiction_restricted(
+    scheme: SchemeRecord,
+    rules: list[EligibilityRule],
+) -> bool:
+    if any(_expression_has_residence_field(rule.expression) for rule in rules):
+        return False
+    if not scheme.jurisdictions:
+        return False
+    folded = {j.strip().casefold() for j in scheme.jurisdictions if j.strip()}
+    return bool(folded) and not bool(folded & _ALL_INDIA_FOLDED)
+
+
+def _scheme_matches_residence(
+    scheme: SchemeRecord,
+    rules: list[EligibilityRule],
+    confirmed_residence: str | None,
+) -> bool:
+    if not confirmed_residence or not _scheme_is_jurisdiction_restricted(scheme, rules):
+        return True
+    folded = {j.strip().casefold() for j in scheme.jurisdictions if j.strip()}
+    return confirmed_residence.strip().casefold() in folded
+
+
+def _effective_window_status(scheme: SchemeRecord, today: date) -> str:
+    if scheme.window is None:
+        return WindowStatus.UNKNOWN.value
+    if scheme.window.status is WindowStatus.CLOSED or (
+        scheme.window.end is not None and today > scheme.window.end
+    ):
+        return WindowStatus.CLOSED.value
+    return scheme.window.status.value
+
+
 def _pending_question_ids(expression: RuleExpression, facts: dict[str, str]) -> set[str]:
     if _eval_expression(expression, facts)[0] is not None:
         return set()
@@ -323,7 +418,7 @@ def _pending_question_ids(expression: RuleExpression, facts: dict[str, str]) -> 
 
 
 def _is_hostel_document(label: str | None, trigger_rule_id: str | None, alt_group: str | None) -> bool:
-    if alt_group and "HOSTEL" in alt_group.upper():
+    if alt_group and ("HOSTEL" in alt_group.upper() or "ACCOMMODATION" in alt_group.upper()):
         return True
     if trigger_rule_id == "TEST-RULE-008":
         return True
@@ -434,7 +529,7 @@ def _match_text_to_question(
         if tokens & set(_BOTH_AMBIGUOUS_PHRASES) and len(tokens) <= 3:
             return "ambiguous", None, [o.id for o in question.options]
 
-    # Age can be mapped to a supported bracket. Income uses the listed choices.
+    # Age can be mapped to a supported bracket. Income uses listed choices or numeric rupee amount for family_annual_income.
     if question.field == "age":
         nums = [float(m.replace(",", "")) for m in _NUMBER_RE.findall(lowered)]
         if len(nums) >= 2 and ("to" in tokens or "ya" in tokens or "or" in tokens or "-" in lowered):
@@ -446,6 +541,18 @@ def _match_text_to_question(
             if age_val < 60:
                 return "resolved", "20", ["20"]
             return "resolved", "60", ["60"]
+
+    if question.field == "family_annual_income":
+        nums = [float(m.replace(",", "")) for m in _NUMBER_RE.findall(lowered)]
+        if len(nums) == 1 and "to" not in tokens and "-" not in lowered:
+            inc_val = nums[0]
+            if "lakh" in tokens or "lakhs" in tokens or "lac" in tokens:
+                inc_val *= 100_000
+            if inc_val <= 100_000:
+                return "resolved", "under_100000", ["under_100000"]
+            if inc_val <= 800_000:
+                return "resolved", "100001_to_800000", ["100001_to_800000"]
+            return "resolved", "above_800000", ["above_800000"]
 
     # 5. Exact option ID, localized label, or synonym matching
     matched_ids: list[str] = []
@@ -512,6 +619,10 @@ class GuidedSearchEngine:
         self._questions = catalogue.list_questions()
         self._question_by_id: dict[str, Question] = {q.id: q for q in self._questions}
         self._question_by_field: dict[str, Question] = {q.field: q for q in self._questions}
+        for spec in ADAPTIVE_QUESTIONS.values():
+            q_adapt = spec.to_question()
+            self._question_by_id.setdefault(q_adapt.id, q_adapt)
+            self._question_by_field.setdefault(q_adapt.field, q_adapt)
         if EXPENSE in self._question_by_field:
             self._question_by_id[EXPENSE] = self._question_by_field[EXPENSE]
 
@@ -930,6 +1041,8 @@ class GuidedSearchEngine:
             or ambiguous_expense or skipped_expense
         )
         selection = COVERAGE.get(effective_answers.get(EXPENSE))
+        confirmed_residence = effective_answers.get("permanent_residence") or effective_answers.get("state")
+        today = date.today()
         for scheme in self._catalogue.list_schemes():
             coverage = expense_coverage(scheme)
             if expense_search and not coverage:
@@ -952,6 +1065,10 @@ class GuidedSearchEngine:
             primary_rules = [r for r in rules if r.id not in self._trigger_rule_ids]
             if not primary_rules:
                 primary_rules = list(rules)
+
+            if not _scheme_matches_residence(scheme, primary_rules, confirmed_residence):
+                excluded_count += 1
+                continue
 
             rule_outcomes: list[bool | None] = []
             any_component = False
@@ -976,9 +1093,7 @@ class GuidedSearchEngine:
             # Determine eligibility status carefully per CONTRACT.md:
             # unresolved facts or scheme issues never claim confirmed eligibility.
             has_unresolved = any(r is None for r in rule_outcomes) or bool(unresolved_fields)
-            window_status = (
-                scheme.window.status.value if scheme.window is not None else WindowStatus.UNKNOWN.value
-            )
+            window_status = _effective_window_status(scheme, today)
             if window_status == WindowStatus.CLOSED.value or scheme.issues:
                 elig_status: Literal["eligible", "needs_verification", "incomplete", "excluded"] = (
                     "needs_verification"
@@ -1043,7 +1158,7 @@ class GuidedSearchEngine:
                     jurisdictions=list(scheme.jurisdictions),
                     needs=list(scheme.needs),
                     categories=list(scheme.categories),
-                    retrieval_score=ret_score,
+                    retrieval_score=ret_score + adaptive_score_boost(scheme, effective_answers),
                     match_kind=match_kind,
                     eligibility_status=elig_status,
                     matched_reasons=list(dict.fromkeys(matched_fields)),
@@ -1100,6 +1215,8 @@ class GuidedSearchEngine:
 
         def present(question: Question) -> GuidedQuestion:
             suggestion = state.inferred_suggestions.get(question.field)
+            if suggestion is None and question.field == "permanent_residence":
+                suggestion = state.inferred_suggestions.get("state")
             return _to_guided_question(
                 question, state.locale,
                 suggested_option_id=suggestion.value if suggestion and not suggestion.explicit else None,
@@ -1132,10 +1249,23 @@ class GuidedSearchEngine:
 
         # Only inspect live rules and checklist triggers of surviving candidates.
         checks = {scheme.id: self._candidate_expressions(scheme.id) for scheme in schemes}
+        schemes_by_id = {scheme.id: scheme for scheme in schemes}
+        primary_rules_by_id = {
+            scheme.id: (
+                [r for r in self._catalogue.resolve_rules(scheme.id) if r.id not in self._trigger_rule_ids]
+                or list(self._catalogue.resolve_rules(scheme.id))
+            )
+            for scheme in schemes
+        }
 
         def assess(facts: dict[str, str]) -> dict[str, Outcome]:
             snapshot = {}
+            confirmed_res = facts.get("permanent_residence") or facts.get("state")
             for scheme_id, (rules, documents) in checks.items():
+                if not _scheme_matches_residence(
+                    schemes_by_id[scheme_id], primary_rules_by_id[scheme_id], confirmed_res
+                ):
+                    continue
                 criteria = tuple(_eval_expression(rule, facts)[0] for rule in rules)
                 if False in criteria:
                     continue
@@ -1151,13 +1281,53 @@ class GuidedSearchEngine:
             for rules, docs in checks.values()
             for expression in (*rules, *(trigger for _, trigger in docs))
         ))
+        if any(
+            _scheme_is_jurisdiction_restricted(schemes_by_id[sid], primary_rules_by_id[sid])
+            for sid in checks
+        ):
+            for res_field in ("permanent_residence", "state"):
+                q_res = self._question_by_field.get(res_field)
+                if q_res is not None and res_field not in effective:
+                    unresolved.add(q_res.id)
         ranked = rank_questions(
             [q for q in available if q.field != EXPENSE and q.id in unresolved],
             assess(effective),
             lambda field, option: assess({**effective, field: option}),
         )
-        guided = present(ranked[0]) if ranked else None
-        return guided, [guided] if guided else []
+
+        # For non-education domains, ask the domain-specific intent question before
+        # asking permanent_residence, so LAABH doesn't immediately ask state and dump results.
+        domain = detect_domain(state.original_query, schemes)
+        if (
+            domain != "education"
+            and not effective
+            and ranked
+            and ranked[0].field in ("permanent_residence", "state")
+        ):
+            for field in DOMAIN_QUESTION_ORDER.get(domain, ()):
+                if field in effective or field in skipped or field in ("permanent_residence", "state"):
+                    continue
+                adapt_q = self._question_by_field.get(field)
+                if adapt_q is not None and applicable(adapt_q):
+                    guided = present(adapt_q)
+                    return guided, [guided]
+
+        if ranked:
+            guided = present(ranked[0])
+            return guided, [guided]
+
+        # Progressive adaptive clarification when structured rules are exhausted
+        # but relevant domain/eligibility context is still missing.
+        if candidates and (len(effective) + len(skipped)) < MAX_ADAPTIVE_ANSWERS:
+            for field in DOMAIN_QUESTION_ORDER.get(domain, ()):
+                if field == EXPENSE or field in effective or field in skipped:
+                    continue
+                adapt_q = self._question_by_field.get(field)
+                if adapt_q is not None and applicable(adapt_q):
+                    guided = present(adapt_q)
+                    return guided, [guided]
+
+        return None, []
 
     def _candidate_expressions(
         self, scheme_id: str,

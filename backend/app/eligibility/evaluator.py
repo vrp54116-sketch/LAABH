@@ -63,7 +63,7 @@ RECOGNIZED_UNITS: frozenset[str] = frozenset(
     {"INR", "years", "months", "days", "percent"}
 )
 RECOGNIZED_PERIODS: frozenset[str] = frozenset(
-    {"year", "month", "week", "day", "one-time", "quarter", "semester", "cycle"}
+    {"year", "annual", "month", "week", "day", "one-time", "quarter", "semester", "cycle"}
 )
 PERIODIC_UNITS: frozenset[str] = frozenset({"INR"})
 PERIODIC_FIELD_HINTS: tuple[str, ...] = (
@@ -77,7 +77,7 @@ PERIODIC_FIELD_HINTS: tuple[str, ...] = (
     "expenditure",
 )
 RESIDENCE_FIELDS: frozenset[str] = frozenset(
-    {"state", "domicile", "residence", "residence_state", "district", "ut"}
+    {"state", "domicile", "permanent_residence", "residence", "residence_state", "district", "ut"}
 )
 ALL_INDIA_MARKERS: frozenset[str] = frozenset({"IN-ALL", "All India"})
 
@@ -191,6 +191,10 @@ def _is_empty_answer(value: Any) -> bool:
     if isinstance(value, (list, tuple, set, dict)) and len(value) == 0:
         return True
     return False
+
+
+def _canonical_period(period: str) -> str:
+    return "year" if period == "annual" else period
 
 
 def _requires_period(field: str, unit: str | None) -> bool:
@@ -669,7 +673,7 @@ def _evaluate_predicate(
                 ConditionReasonCode.UNRECOGNIZED_PERIOD,
                 manual_review_required=True,
             )
-        if period != observed_answer.period:
+        if period is None or _canonical_period(period) != _canonical_period(observed_answer.period):
             return _make_leaf(
                 ConditionStatus.UNKNOWN,
                 f"Period mismatch for {field!r}: rule uses {period!r}, answer uses {observed_answer.period!r}.",
@@ -1206,7 +1210,7 @@ def evaluate_residence(
     residence_conditions = [c for c in conditions if c.field in RESIDENCE_FIELDS]
 
     observed_residence: str | None = None
-    for field_name in ("domicile", "state", "residence", "residence_state", "district", "ut"):
+    for field_name in ("domicile", "permanent_residence", "state", "residence", "residence_state", "district", "ut"):
         if field_name in answers:
             ans = _coerce_answer(answers[field_name])
             if ans.confirmed and isinstance(ans.value, str) and ans.value.strip():

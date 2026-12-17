@@ -34,6 +34,7 @@ class ReviewStatus(str, Enum):
     """Editorial verification status of a programme record."""
 
     VERIFIED = "verified"
+    PENDING = "pending"
     SAMPLE = "sample"
 
 

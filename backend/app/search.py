@@ -35,23 +35,25 @@ from app.indexing import (
 )
 from app.param2 import configured_embedder
 from app.settings import Settings, load_settings
-from app.text_norm import TEXT_VERSION, normalize_tokens
+from app.text_norm import TEXT_VERSION, expand_local_tokens, local_concepts_for_token, normalize_tokens
 
 type ScoreKind = Literal["local_keyword_cosine", "param2_cosine"]
 
-DEFAULT_LOCAL_MIN_SIMILARITY = 0.08
+DEFAULT_LOCAL_MIN_SIMILARITY = 0.11
 DEFAULT_PARAM2_MIN_SIMILARITY = 0.25
 
 _FIELD_TIE_PRIORITY: dict[PassageField, int] = {
     "name": 0,
     "problem_description": 1,
     "benefit": 2,
-    "retrieval": 3,
-    "alias": 4,
+    "need": 3,
+    "category": 4,
+    "retrieval": 5,
+    "alias": 6,
 }
 
 _NATIONWIDE_MARKERS: frozenset[str] = frozenset({"all india", "in-all"})
-_DOMICILE_RULE_FIELDS: frozenset[str] = frozenset({"state", "domicile", "domicile_state"})
+_DOMICILE_RULE_FIELDS: frozenset[str] = frozenset({"state", "domicile", "domicile_state", "permanent_residence"})
 
 
 class SearchError(Exception):
@@ -293,12 +295,15 @@ def _cosine_similarities(
     return clipped
 
 
-def _build_local_query_vector(query: str, loaded_index: LoadedIndex) -> NDArray[np.float64] | None:
+def _build_local_query_vector(
+    query: str, loaded_index: LoadedIndex
+) -> tuple[NDArray[np.float64], float] | None:
     if loaded_index.vocab is None or loaded_index.idf is None:
         raise IndexCompatibilityError("Local keyword index is missing vocab or idf metadata.")
-    tokens = normalize_tokens(query)
-    if not tokens:
+    base_tokens = normalize_tokens(query)
+    if not base_tokens:
         return None
+    tokens = expand_local_tokens(query)
     term_to_idx = {term: idx for idx, term in enumerate(loaded_index.vocab)}
     counts = Counter(tok for tok in tokens if tok in term_to_idx)
     if not counts:
@@ -307,10 +312,21 @@ def _build_local_query_vector(query: str, loaded_index: LoadedIndex) -> NDArray[
     for term, count in counts.items():
         col = term_to_idx[term]
         q_vec[col] = (1.0 + math.log(count)) * loaded_index.idf[col]
-    norm = float(np.linalg.norm(q_vec))
-    if norm <= 0.0 or not math.isfinite(norm):
+    in_vocab_sq = float(np.dot(q_vec, q_vec))
+    if in_vocab_sq <= 0.0 or not math.isfinite(in_vocab_sq):
         return None
-    return q_vec / norm
+    # Penalize out-of-vocabulary query words so queries mixing one known keyword
+    # with unknown domain nouns (e.g. "US student visa") are scaled by vocab coverage.
+    oov_counts = Counter(
+        tok
+        for tok in base_tokens
+        if tok not in term_to_idx
+        and not any(c in term_to_idx for c in local_concepts_for_token(tok))
+    )
+    oov_idf = float(np.max(loaded_index.idf))
+    oov_sq = sum(((1.0 + math.log(cnt)) * oov_idf) ** 2 for cnt in oov_counts.values())
+    coverage = in_vocab_sq / (in_vocab_sq + oov_sq)
+    return q_vec / math.sqrt(in_vocab_sq), coverage
 
 
 class SchemeSearchEngine:
@@ -380,8 +396,8 @@ class SchemeSearchEngine:
             )
 
         if manifest.search_mode == "local":
-            q_vec = _build_local_query_vector(cleaned_query, self._index)
-            if q_vec is None:
+            built = _build_local_query_vector(cleaned_query, self._index)
+            if built is None:
                 return SearchResponse(
                     query=query,
                     search_mode=manifest.search_mode,
@@ -395,7 +411,8 @@ class SchemeSearchEngine:
                     scope_applied=active_scope,
                     candidates=(),
                 )
-            scores = _cosine_similarities(self._index.vectors, q_vec)
+            q_vec, oov_coverage = built
+            scores = _cosine_similarities(self._index.vectors, q_vec) * oov_coverage
         else:
             active_embedder = (
                 self._embedder if self._embedder is not None else configured_embedder()

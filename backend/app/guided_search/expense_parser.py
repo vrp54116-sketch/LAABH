@@ -89,8 +89,12 @@ REVIEWED_PHRASE_LIST: tuple[PhraseEntry, ...] = (
     PhraseEntry("कॉलेज का खर्च", "hi", "broad_fees"),
     PhraseEntry("पढ़ाई का खर्च", "hi", "broad_fees"),
     PhraseEntry("college ka kharch", "hi-Latn", "broad_fees"),
+    PhraseEntry("college ka kharcha", "hi-Latn", "broad_fees"),
     PhraseEntry("padhai ka kharch", "hi-Latn", "broad_fees"),
+    PhraseEntry("padhai ka kharcha", "hi-Latn", "broad_fees"),
     PhraseEntry("college ki fees", "hi-Latn", "broad_fees"),
+    PhraseEntry("clg ki fees", "hi-Latn", "broad_fees"),
+    PhraseEntry("clg fees", "hi-Latn", "broad_fees"),
     PhraseEntry("college fees", "en", "broad_fees"),
     PhraseEntry("college fee", "en", "broad_fees"),
     PhraseEntry("school fees", "en", "broad_fees"),
@@ -126,6 +130,7 @@ REVIEWED_PHRASE_LIST: tuple[PhraseEntry, ...] = (
     PhraseEntry("हॉस्टल की फीस", "hi", "living"),
     PhraseEntry("छात्रावास शुल्क", "hi", "living"),
     PhraseEntry("hostel ka kharch", "hi-Latn", "living"),
+    PhraseEntry("hostel ka kharcha", "hi-Latn", "living"),
     PhraseEntry("rehne ka kharch", "hi-Latn", "living"),
     PhraseEntry("kiraya", "hi-Latn", "living"),
     PhraseEntry("kiraye", "hi-Latn", "living"),
@@ -271,6 +276,29 @@ def _find_phrase_spans(
     return spans
 
 
+_AFFORDABILITY_MARKERS: frozenset[str] = frozenset(
+    {
+        "afford",
+        "pay",
+        "bear",
+        "manage",
+        "bhar",
+        "bharne",
+        "bharna",
+        "utha",
+        "uthane",
+        "uthana",
+        "de",
+        "dene",
+        "dena",
+        "पा",
+        "भर",
+        "उठा",
+        "दे",
+    }
+)
+
+
 def _is_span_negated(
     tokens: tuple[str, ...],
     start: int,
@@ -282,10 +310,18 @@ def _is_span_negated(
     # Pre-negation: "no hostel", "without hostel", "bina hostel", "not tuition"
     for idx in range(max(0, start - 3), start):
         if idx in pre_neg_indices:
+            # Do not treat "cannot afford hostel" / "unable to pay hostel" as rejecting hostel.
+            window_after_neg = set(tokens[idx + 1 : start])
+            if window_after_neg & _AFFORDABILITY_MARKERS:
+                continue
             return True
     # Post-negation: "hostel nahi", "hostel नहीं", "hostel chhodkar", "hostel ki zarurat nahi"
+    # Exclude inability statements like "hostel ka kharcha afford nahi kar sakta".
     for idx in range(end, min(len(tokens), end + 4)):
         if idx in post_neg_indices:
+            between = set(tokens[end:idx])
+            if between & _AFFORDABILITY_MARKERS:
+                continue
             return True
     return False
 
@@ -489,12 +525,18 @@ def parse_expense_intent(
             reason="User indicated uncertainty about expense type.",
         )
 
-    # An education term and a general cost term can appear anywhere in the query.
+    # An education term and a general cost/budget term can appear anywhere in the query.
     query_words = set(all_tokens)
     education_costs = (
-        query_words & {"college", "university", "student", "study", "studying", "education",
+        query_words & {"college", "colege", "collage", "university", "student", "study", "studying", "education",
                        "padhai", "shiksha", "कॉलेज", "शिक्षा", "पढ़ाई"}
-        and query_words & {"cost", "costs", "expense", "expenses", "kharch", "kharcha", "खर्च", "खर्चों"}
+        and (
+            query_words & {"cost", "costs", "expense", "expenses", "kharch", "kharcha", "खर्च", "खर्चों"}
+            or (
+                question_context is None
+                and query_words & {"budget", "money", "afford", "financial", "paisa", "paise", "पैसे", "बजट", "आर्थिक"}
+            )
+        )
     )
     if pos_broad_fees or education_costs:
         dedup = tuple(dict.fromkeys(matched))
@@ -546,27 +588,71 @@ class QueryHint:
 _STAGE_HINTS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("polytechnic", "vocational", "iti", "पॉलिटेक्निक", "व्यावसायिक"), "vocational", "Vocational/polytechnic mentioned in query"),
     (("school", "pre matric", "pre-matric", "class 10", "class 12", "स्कूल", "कक्षा", "विद्यालय"), "school", "School stage mentioned in query"),
-    (("college", "university", "graduation", "degree", "pg", "कॉलेज", "महाविद्यालय", "विश्वविद्यालय", "पीजी"), "college", "College/higher education mentioned in query"),
+    (("college", "clg", "university", "graduation", "degree", "pg", "कॉलेज", "महाविद्यालय", "विश्वविद्यालय", "पीजी"), "college", "College/higher education mentioned in query"),
 )
 
 _STATE_HINTS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("gujarat", "surat", "ahmedabad", "vadodara", "गुजरात", "सूरत"), "Gujarat", "Gujarat jurisdiction mentioned in query"),
     (("rajasthan", "jaipur", "udaipur", "राजस्थान"), "Rajasthan", "Rajasthan jurisdiction mentioned in query"),
-    (("maharashtra", "pune", "mumbai", "महाराष्ट्र"), "Maharashtra", "Maharashtra jurisdiction mentioned in query"),
+    (("maharashtra", "pune", "mumbai", "nagpur", "महाराष्ट्र"), "Maharashtra", "Maharashtra jurisdiction mentioned in query"),
     (("puducherry", "pondicherry", "पुडुचेरी"), "Puducherry", "Puducherry jurisdiction mentioned in query"),
+    (("assam", "guwahati", "असम"), "Assam", "Assam jurisdiction mentioned in query"),
+    (("chhattisgarh", "raipur", "छत्तीसगढ़"), "Chhattisgarh", "Chhattisgarh jurisdiction mentioned in query"),
+    (("andhra pradesh", "andhra", "आंध्र प्रदेश"), "Andhra Pradesh", "Andhra Pradesh jurisdiction mentioned in query"),
+    (("karnataka", "bengaluru", "bangalore", "कर्नाटक"), "Karnataka", "Karnataka jurisdiction mentioned in query"),
+    (("kerala", "केरल"), "Kerala", "Kerala jurisdiction mentioned in query"),
+    (("tamil nadu", "chennai", "तमिलनाडु"), "Tamil Nadu", "Tamil Nadu jurisdiction mentioned in query"),
+    (("telangana", "hyderabad", "तेलंगाना"), "Telangana", "Telangana jurisdiction mentioned in query"),
+    (("haryana", "हरियाणा"), "Haryana", "Haryana jurisdiction mentioned in query"),
+    (("himachal pradesh", "himachal", "हिमाचल प्रदेश"), "Himachal Pradesh", "Himachal Pradesh jurisdiction mentioned in query"),
+    (("punjab", "पंजाब"), "Punjab", "Punjab jurisdiction mentioned in query"),
+    (("uttar pradesh", "lucknow", "उत्तर प्रदेश"), "Uttar Pradesh", "Uttar Pradesh jurisdiction mentioned in query"),
+    (("uttarakhand", "dehradun", "उत्तराखंड"), "Uttarakhand", "Uttarakhand jurisdiction mentioned in query"),
+    (("jharkhand", "ranchi", "झारखंड"), "Jharkhand", "Jharkhand jurisdiction mentioned in query"),
+    (("west bengal", "kolkata", "पश्चिम बंगाल"), "West Bengal", "West Bengal jurisdiction mentioned in query"),
+    (("madhya pradesh", "bhopal", "मध्य प्रदेश"), "Madhya Pradesh", "Madhya Pradesh jurisdiction mentioned in query"),
+    (("goa", "गोवा"), "Goa", "Goa jurisdiction mentioned in query"),
+    (("meghalaya", "shillong", "मेघालय"), "Meghalaya", "Meghalaya jurisdiction mentioned in query"),
+    (("nagaland", "नागालैंड"), "Nagaland", "Nagaland jurisdiction mentioned in query"),
+    (("tripura", "त्रिपुरा"), "Tripura", "Tripura jurisdiction mentioned in query"),
+    (("jammu", "kashmir", "जम्मू", "कश्मीर"), "Jammu and Kashmir", "Jammu and Kashmir jurisdiction mentioned in query"),
+    (("ladakh", "leh", "लद्दाख"), "Ladakh", "Ladakh jurisdiction mentioned in query"),
 )
 
 _SECTOR_HINTS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("irrigation", "drip", "farm", "farmer", "agriculture", "kheti", "kisan", "सिंचाई", "किसान", "कृषि"), "agriculture", "Agriculture keywords detected"),
     (("artisan", "craft", "toolkit", "karigar", "livelihood", "कारीगर", "टूलकिट"), "livelihood", "Artisan livelihood keywords detected"),
     (("mobility", "wheelchair", "walker", "senior citizen", "varishth", "वरिष्ठ", "स्वास्थ्य"), "health", "Senior health/mobility keywords detected"),
-    (("college", "school", "tuition", "hostel", "pg", "fees", "fee", "scholarship", "polytechnic", "कॉलेज", "स्कूल", "ट्यूशन", "फीस", "छात्रावास", "हॉस्टल", "छात्रवृत्ति"), "education", "Education/student support keywords detected"),
+    (("college", "clg", "school", "tuition", "hostel", "pg", "fees", "fee", "scholarship", "polytechnic", "कॉलेज", "स्कूल", "ट्यूशन", "फीस", "छात्रावास", "हॉस्टल", "छात्रवृत्ति"), "education", "Education/student support keywords detected"),
 )
 
 _ACCOMMODATION_HINTS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("private hostel", "pg", "paying guest", "kiraye", "kiraya", "rent", "निजी छात्रावास", "निजी हॉस्टल", "पीजी", "किराया", "किराए"), "private_hostel", "Private rented hostel/PG mentioned in query"),
     (("public hostel", "government hostel", "sarkari hostel", "सरकारी छात्रावास", "सरकारी हॉस्टल"), "public_hostel", "Public/government hostel mentioned in query"),
 )
+
+
+_INCOME_HINT_RE = re.compile(
+    r"(?:income|aay|आय)[^\d]{0,20}(\d+(?:[.,]\d+)?)\s*(lakh|lakhs|lac|लाख)?\b",
+    re.IGNORECASE,
+)
+
+
+def _classify_state_role(clause: str, pattern: str) -> Literal["domicile", "study", "neutral"]:
+    escaped = re.escape(pattern.lower())
+    if re.search(
+        rf"\b{escaped}\s+(?:se\s+hoo?n?|ka\s+(?:student|niwasi|resident|rehne)|ki\s+(?:student|niwasi|rehne)|ke\s+student|domicile|से|निवासी|का\s+छात्र|की\s+छात्रा)"
+        rf"|(?:from|resident\s+of|domicile\s+of)\s+{escaped}\b",
+        clause,
+    ):
+        return "domicile"
+    if re.search(
+        rf"\b{escaped}\s+(?:mein\s+padh|me\s+padh|mein\s+college|me\s+college|mein\s+study|में\s+पढ़)"
+        rf"|(?:studying\s+in|study\s+in|college\s+in|university\s+in)\s+{escaped}\b",
+        clause,
+    ):
+        return "study"
+    return "neutral"
 
 
 def extract_query_suggestions(query: str) -> dict[str, QueryHint]:
@@ -627,17 +713,57 @@ def extract_query_suggestions(query: str) -> dict[str, QueryHint]:
             )
             break
 
-    for patterns, value, reason in _STATE_HINTS:
-        hit = _matches_any(patterns)
-        if hit is not None:
-            suggestions["state"] = QueryHint(
-                field="state",
-                value=value,
-                reason=reason,
-                source_phrase=hit,
-                explicit=False,
-            )
-            break
+    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(normalized) if c.strip()] or [normalized]
+    domicile_hits: list[tuple[str, str, str]] = []
+    neutral_hits: list[tuple[str, str, str]] = []
+    for clause in clauses:
+        clause_tokens = set(_TOKEN_RE.findall(clause))
+        for patterns, value, reason in _STATE_HINTS:
+            hit = None
+            for pat in patterns:
+                pat_tokens = _TOKEN_RE.findall(pat.lower())
+                if len(pat_tokens) == 1 and pat_tokens[0] in clause_tokens:
+                    hit = pat
+                    break
+                if len(pat_tokens) > 1 and pat.lower() in clause:
+                    hit = pat
+                    break
+            if hit is None:
+                continue
+            role = _classify_state_role(clause, hit)
+            if role == "domicile":
+                domicile_hits.append((value, reason, hit))
+            elif role == "neutral":
+                neutral_hits.append((value, reason, hit))
+    chosen_state = domicile_hits[0] if domicile_hits else (neutral_hits[0] if neutral_hits else None)
+    if chosen_state is not None:
+        suggestions["state"] = QueryHint(
+            field="state",
+            value=chosen_state[0],
+            reason=chosen_state[1],
+            source_phrase=chosen_state[2],
+            explicit=False,
+        )
+
+    income_match = _INCOME_HINT_RE.search(normalized)
+    if income_match:
+        raw_num = float(income_match.group(1).replace(",", ""))
+        if income_match.group(2):
+            raw_num *= 100_000
+        bracket = (
+            "under_100000"
+            if raw_num <= 100_000
+            else "100001_to_800000"
+            if raw_num <= 800_000
+            else "above_800000"
+        )
+        suggestions["family_annual_income"] = QueryHint(
+            field="family_annual_income",
+            value=bracket,
+            reason="Family income mentioned in query",
+            source_phrase=income_match.group(0).strip(),
+            explicit=False,
+        )
 
     if not expense.avoid_hostel and expense.intent in (
         ExpenseIntent.ACCOMMODATION,
