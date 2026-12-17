@@ -1,0 +1,20 @@
+[project]
+name = "laabh-backend"
+version = "0.1.0"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi",
+    "httpx",
+    "numpy",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.23,<5",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,306 @@
+[
+  {
+    "question_id": "TEST-Q-EXPENSE",
+    "field": "expense_type",
+    "labels": {
+      "en": "Which expense do you need support for?",
+      "hi": "आपको किस खर्च के लिए सहायता चाहिए?",
+      "hi-Latn": "Aapko kis kharch ke liye sahayata chahiye?"
+    },
+    "options": [
+      {
+        "id": "tuition",
+        "labels": {
+          "en": "Tuition and exam fees",
+          "hi": "ट्यूशन और परीक्षा शुल्क",
+          "hi-Latn": "Tuition aur exam fees"
+        }
+      },
+      {
+        "id": "accommodation",
+        "labels": {
+          "en": "Hostel, mess or other living costs",
+          "hi": "छात्रावास, मेस या रहने का खर्च",
+          "hi-Latn": "Hostel, mess ya rehne ka kharch"
+        }
+      },
+      {
+        "id": "combined",
+        "labels": {
+          "en": "Both tuition and living costs",
+          "hi": "ट्यूशन और आवास दोनों",
+          "hi-Latn": "Tuition aur hostel dono"
+        }
+      }
+    ],
+    "why": {
+      "en": "Some programmes cover tuition or exam fees, while others help with hostel or living costs.",
+      "hi": "कुछ योजनाएँ ट्यूशन या परीक्षा शुल्क में मदद करती हैं, जबकि कुछ छात्रावास या रहने के खर्च में मदद करती हैं।",
+      "hi-Latn": "Kuch yojanaen tuition ya exam fees mein madad karti hain, aur kuch hostel ya rehne ke kharch mein."
+    }
+  },
+  {
+    "question_id": "TEST-Q-STAGE",
+    "field": "education_stage",
+    "labels": {
+      "en": "What is your current education stage?",
+      "hi": "आपकी वर्तमान शिक्षा का स्तर क्या है?",
+      "hi-Latn": "Aapki abhi ki padhai ka star kya hai?"
+    },
+    "options": [
+      {
+        "id": "school",
+        "labels": {
+          "en": "School (up to Class 12)",
+          "hi": "स्कूल (कक्षा 12 तक)",
+          "hi-Latn": "School (Class 12 tak)"
+        }
+      },
+      {
+        "id": "college",
+        "labels": {
+          "en": "College / University",
+          "hi": "कॉलेज / विश्वविद्यालय",
+          "hi-Latn": "College / University"
+        }
+      },
+      {
+        "id": "vocational",
+        "labels": {
+          "en": "Vocational / Polytechnic",
+          "hi": "व्यावसायिक / पॉलिटेक्निक",
+          "hi-Latn": "Vocational / Polytechnic"
+        }
+      }
+    ],
+    "why": {
+      "en": "Separates school-age programmes from college and vocational programmes.",
+      "hi": "यह स्कूल-स्तर की योजनाओं को कॉलेज और व्यावसायिक योजनाओं से अलग करता है।",
+      "hi-Latn": "Yeh school yojanaon ko college aur vocational yojanaon se alag karta hai."
+    }
+  },
+  {
+    "question_id": "TEST-Q-STATE",
+    "field": "state",
+    "labels": {
+      "en": "Which state or union territory do you reside in?",
+      "hi": "आप किस राज्य या केंद्र शासित प्रदेश में रहते हैं?",
+      "hi-Latn": "Aap kis rajya ya UT mein rehte hain?"
+    },
+    "options": [
+      {
+        "id": "Gujarat",
+        "labels": {
+          "en": "Gujarat",
+          "hi": "गुजरात",
+          "hi-Latn": "Gujarat"
+        }
+      },
+      {
+        "id": "Rajasthan",
+        "labels": {
+          "en": "Rajasthan",
+          "hi": "राजस्थान",
+          "hi-Latn": "Rajasthan"
+        }
+      },
+      {
+        "id": "Maharashtra",
+        "labels": {
+          "en": "Maharashtra",
+          "hi": "महाराष्ट्र",
+          "hi-Latn": "Maharashtra"
+        }
+      },
+      {
+        "id": "Puducherry",
+        "labels": {
+          "en": "Puducherry",
+          "hi": "पुडुचेरी",
+          "hi-Latn": "Puducherry"
+        }
+      }
+    ],
+    "why": {
+      "en": "State and UT programmes only apply within their listed jurisdiction.",
+      "hi": "राज्य और केंद्र शासित योजनाएँ केवल अपने निर्धारित क्षेत्र में लागू होती हैं।",
+      "hi-Latn": "Rajya aur UT yojanaen sirf apne area mein lagu hoti hain."
+    }
+  },
+  {
+    "question_id": "TEST-Q-HOSTEL",
+    "field": "accommodation_type",
+    "labels": {
+      "en": "What type of student accommodation are you using?",
+      "hi": "आप किस प्रकार के छात्र आवास में रह रहे हैं?",
+      "hi-Latn": "Aap kis tarah ke student hostel mein reh rahe hain?"
+    },
+    "options": [
+      {
+        "id": "public_hostel",
+        "labels": {
+          "en": "Public or government-aided hostel",
+          "hi": "सरकारी या सहायता प्राप्त छात्रावास",
+          "hi-Latn": "Sarkari ya aided hostel"
+        }
+      },
+      {
+        "id": "private_hostel",
+        "labels": {
+          "en": "Private rented hostel",
+          "hi": "निजी किराए का छात्रावास",
+          "hi-Latn": "Private kiraye ka hostel"
+        }
+      },
+      {
+        "id": "home",
+        "labels": {
+          "en": "Living at home",
+          "hi": "घर पर निवास",
+          "hi-Latn": "Ghar par rehna"
+        }
+      }
+    ],
+    "why": {
+      "en": "Private hostels require conditional rent or lodging evidence.",
+      "hi": "निजी छात्रावासों के लिए किराया या लाइसेंस संबंधी सशर्त प्रमाण आवश्यक होता है।",
+      "hi-Latn": "Private hostel ke liye conditional kiraya ya license proof chahiye hota hai."
+    }
+  },
+  {
+    "question_id": "TEST-Q-INCOME",
+    "field": "annual_family_income",
+    "labels": {
+      "en": "What is your annual household income bracket?",
+      "hi": "आपकी वार्षिक पारिवारिक आय किस सीमा में आती है?",
+      "hi-Latn": "Aapki salana parivarik aay kis range mein aati hai?"
+    },
+    "options": [
+      {
+        "id": "250000",
+        "labels": {
+          "en": "Up to INR 2,50,000",
+          "hi": "₹2,50,000 तक",
+          "hi-Latn": "INR 2,50,000 tak"
+        }
+      },
+      {
+        "id": "300000",
+        "labels": {
+          "en": "INR 2,50,001 to 3,00,000",
+          "hi": "₹2,50,001 से ₹3,00,000",
+          "hi-Latn": "INR 2,50,001 se 3,00,000"
+        }
+      },
+      {
+        "id": "350000",
+        "labels": {
+          "en": "INR 3,00,001 to 3,50,000",
+          "hi": "₹3,00,001 से ₹3,50,000",
+          "hi-Latn": "INR 3,00,001 se 3,50,000"
+        }
+      },
+      {
+        "id": "over_350000",
+        "labels": {
+          "en": "Over INR 3,50,000",
+          "hi": "₹3,50,000 से अधिक",
+          "hi-Latn": "INR 3,50,000 se zyada"
+        }
+      }
+    ],
+    "why": {
+      "en": "Several sample scholarships apply an annual household income ceiling.",
+      "hi": "कई नमूना छात्रवृत्तियाँ वार्षिक पारिवारिक आय सीमा पर आधारित हैं।",
+      "hi-Latn": "Kai sample scholarships salana income limit par depend karti hain."
+    }
+  },
+  {
+    "question_id": "TEST-Q-AGE",
+    "field": "age",
+    "labels": {
+      "en": "Which age group applies to the applicant?",
+      "hi": "आवेदक किस आयु वर्ग में आते हैं?",
+      "hi-Latn": "Applicant kis umar ke group mein aate hain?"
+    },
+    "options": [
+      {
+        "id": "16",
+        "labels": {
+          "en": "16 years or under",
+          "hi": "16 वर्ष या उससे कम",
+          "hi-Latn": "16 saal ya kam"
+        }
+      },
+      {
+        "id": "20",
+        "labels": {
+          "en": "17 to 59 years",
+          "hi": "17 से 59 वर्ष",
+          "hi-Latn": "17 se 59 saal"
+        }
+      },
+      {
+        "id": "60",
+        "labels": {
+          "en": "60 years or above",
+          "hi": "60 वर्ष या अधिक",
+          "hi-Latn": "60 saal ya zyada"
+        }
+      }
+    ],
+    "why": {
+      "en": "Age separates school-age programmes and senior citizen schemes from adult programmes.",
+      "hi": "आयु स्कूल-स्तर की योजनाओं और वरिष्ठ नागरिक योजनाओं को अलग करती है।",
+      "hi-Latn": "Umar school aur senior citizen yojanaon ko alag karti hai."
+    }
+  },
+  {
+    "question_id": "TEST-Q-SECTOR",
+    "field": "sector",
+    "labels": {
+      "en": "Which broad sector best matches your need?",
+      "hi": "आपकी आवश्यकता किस क्षेत्र से जुड़ी है?",
+      "hi-Latn": "Aapki zarurat kis sector se judi hai?"
+    },
+    "options": [
+      {
+        "id": "education",
+        "labels": {
+          "en": "Education and student support",
+          "hi": "शिक्षा और छात्र सहायता",
+          "hi-Latn": "Shiksha aur student sahayata"
+        }
+      },
+      {
+        "id": "agriculture",
+        "labels": {
+          "en": "Agriculture and irrigation",
+          "hi": "कृषि और सिंचाई",
+          "hi-Latn": "Kheti aur sinchai"
+        }
+      },
+      {
+        "id": "livelihood",
+        "labels": {
+          "en": "Artisan livelihood and tools",
+          "hi": "कारीगर आजीविका और उपकरण",
+          "hi-Latn": "Karigar rozgar aur tools"
+        }
+      },
+      {
+        "id": "health",
+        "labels": {
+          "en": "Health and senior mobility",
+          "hi": "स्वास्थ्य और वरिष्ठ गतिशीलता",
+          "hi-Latn": "Swasthya aur senior mobility"
+        }
+      }
+    ],
+    "why": {
+      "en": "Filters out unrelated sectors when searching for specific support.",
+      "hi": "विशिष्ट सहायता खोजते समय असंबंधित क्षेत्रों को अलग करता है।",
+      "hi-Latn": "Khaas sahayata dhundhte samay alag sectors ko filter karta hai."
+    }
+  }
+]

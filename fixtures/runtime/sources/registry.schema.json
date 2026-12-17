@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LAABH v1 source registry row",
+  "type": "object",
+  "required": [
+    "source_id",
+    "final_url"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "final_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://[^/?#]+"
+    }
+  }
+}

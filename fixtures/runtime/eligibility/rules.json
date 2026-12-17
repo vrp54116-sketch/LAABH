@@ -1,0 +1,415 @@
+[
+  {
+    "rule_id": "TEST-RULE-001",
+    "scheme_id": "TEST-001",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "tuition",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "education_stage",
+          "op": "eq",
+          "value": "college",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STAGE"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        },
+        {
+          "field": "annual_family_income",
+          "op": "lte",
+          "value": 300000,
+          "unit": "INR",
+          "period": "year",
+          "question_id": "TEST-Q-INCOME"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-001"]
+  },
+  {
+    "rule_id": "TEST-RULE-002",
+    "scheme_id": "TEST-002",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "accommodation",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "accommodation_type",
+          "op": "eq",
+          "value": "public_hostel",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-HOSTEL"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-002"]
+  },
+  {
+    "rule_id": "TEST-RULE-003",
+    "scheme_id": "TEST-003",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "combined",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "education_stage",
+          "op": "in",
+          "value": ["college", "vocational"],
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STAGE"
+        },
+        {
+          "field": "annual_family_income",
+          "op": "lte",
+          "value": 250000,
+          "unit": "INR",
+          "period": "year",
+          "question_id": "TEST-Q-INCOME"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-003"]
+  },
+  {
+    "rule_id": "TEST-RULE-004",
+    "scheme_id": "TEST-004",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "in",
+          "value": ["tuition", "combined"],
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "education_stage",
+          "op": "eq",
+          "value": "college",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STAGE"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        },
+        {
+          "field": "annual_family_income",
+          "op": "lte",
+          "value": 350000,
+          "unit": "INR",
+          "period": "year",
+          "question_id": "TEST-Q-INCOME"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-004"]
+  },
+  {
+    "rule_id": "TEST-RULE-005",
+    "scheme_id": "TEST-005",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Puducherry",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        },
+        {
+          "field": "education_stage",
+          "op": "eq",
+          "value": "college",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STAGE"
+        },
+        {
+          "field": "family_income_uncertain_clause",
+          "op": "lte",
+          "value": 250000,
+          "unit": "INR",
+          "period": null,
+          "question_id": null
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-005"]
+  },
+  {
+    "rule_id": "TEST-RULE-006",
+    "scheme_id": "TEST-006",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "tuition",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "education_stage",
+          "op": "eq",
+          "value": "school",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STAGE"
+        },
+        {
+          "field": "age",
+          "op": "lte",
+          "value": 16,
+          "unit": "years",
+          "period": null,
+          "question_id": "TEST-Q-AGE"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-006"]
+  },
+  {
+    "rule_id": "TEST-RULE-007",
+    "scheme_id": "TEST-007",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "accommodation",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "accommodation_type",
+          "op": "eq",
+          "value": "private_hostel",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-HOSTEL"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-007"]
+  },
+  {
+    "rule_id": "TEST-RULE-008",
+    "scheme_id": "TEST-007",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "accommodation_type",
+          "op": "eq",
+          "value": "private_hostel",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-HOSTEL"
+        },
+        {
+          "field": "rent_paid_monthly",
+          "op": "gt",
+          "value": 0,
+          "unit": "INR",
+          "period": "month",
+          "question_id": null
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-008"]
+  },
+  {
+    "rule_id": "TEST-RULE-009",
+    "scheme_id": "TEST-008",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Rajasthan",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        },
+        {
+          "field": "expense_type",
+          "op": "in",
+          "value": ["tuition", "accommodation", "combined"],
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-009"]
+  },
+  {
+    "rule_id": "TEST-RULE-010",
+    "scheme_id": "TEST-009",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "expense_type",
+          "op": "eq",
+          "value": "tuition",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-EXPENSE"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-010"]
+  },
+  {
+    "rule_id": "TEST-RULE-011",
+    "scheme_id": "TEST-010",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "sector",
+          "op": "eq",
+          "value": "agriculture",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-SECTOR"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Gujarat",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-011"]
+  },
+  {
+    "rule_id": "TEST-RULE-012",
+    "scheme_id": "TEST-011",
+    "expression": {
+      "field": "sector",
+      "op": "eq",
+      "value": "livelihood",
+      "unit": null,
+      "period": null,
+      "question_id": "TEST-Q-SECTOR"
+    },
+    "evidence_ids": ["TEST-EVID-012"]
+  },
+  {
+    "rule_id": "TEST-RULE-013",
+    "scheme_id": "TEST-012",
+    "expression": {
+      "op": "all",
+      "children": [
+        {
+          "field": "sector",
+          "op": "eq",
+          "value": "health",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-SECTOR"
+        },
+        {
+          "field": "state",
+          "op": "eq",
+          "value": "Maharashtra",
+          "unit": null,
+          "period": null,
+          "question_id": "TEST-Q-STATE"
+        },
+        {
+          "field": "age",
+          "op": "gte",
+          "value": 60,
+          "unit": "years",
+          "period": null,
+          "question_id": "TEST-Q-AGE"
+        }
+      ]
+    },
+    "evidence_ids": ["TEST-EVID-013"]
+  }
+]

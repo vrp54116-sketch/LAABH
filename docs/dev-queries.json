@@ -1,0 +1,54 @@
+{
+  "note": "Fictional development queries kept strictly outside fixtures/runtime/ searchable files.",
+  "queries": [
+    {
+      "query_id": "DEV-Q-01",
+      "language": "en",
+      "text": "college tuition fee grant in Gujarat",
+      "intent": "tuition",
+      "expected_notes": "Matches TEST-001 and near-duplicate TEST-004; TEST-006 is a school-age near-match."
+    },
+    {
+      "query_id": "DEV-Q-02",
+      "language": "en",
+      "text": "private hostel rent support for student",
+      "intent": "accommodation",
+      "expected_notes": "Matches TEST-007 (private hostel with conditional evidence TEST-DOC-009/TEST-DOC-010 via TEST-RULE-008) vs public hostel TEST-002."
+    },
+    {
+      "query_id": "DEV-Q-03",
+      "language": "hi",
+      "text": "कॉलेज की फीस और हॉस्टल दोनों के लिए सहायता",
+      "intent": "combined",
+      "expected_notes": "Devanagari query matching combined expenses TEST-003 (and Rajasthan polytechnic TEST-008)."
+    },
+    {
+      "query_id": "DEV-Q-04",
+      "language": "hi-Latn",
+      "text": "Rajasthan polytechnic hostel scholarship",
+      "intent": "different_state",
+      "expected_notes": "Tests state differentiation (TEST-008 in Rajasthan vs Gujarat schemes)."
+    },
+    {
+      "query_id": "DEV-Q-05",
+      "language": "en",
+      "text": "coaching stipend Surat 2025",
+      "intent": "expired_window",
+      "expected_notes": "Matches TEST-009 whose window status is closed (ended 2025-09-30)."
+    },
+    {
+      "query_id": "DEV-Q-06",
+      "language": "en",
+      "text": "Puducherry merit bursary seasonal income",
+      "intent": "uncertain_clause",
+      "expected_notes": "Matches TEST-005 which carries an uncertain eligibility clause in issues and evidence."
+    },
+    {
+      "query_id": "DEV-Q-07",
+      "language": "en",
+      "text": "drip irrigation subsidy for farm",
+      "intent": "unrelated_sector",
+      "expected_notes": "Matches TEST-010 (agriculture); confirms unrelated sectors exist outside education."
+    }
+  ]
+}

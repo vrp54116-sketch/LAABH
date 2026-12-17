@@ -1,0 +1,152 @@
+[
+  {
+    "document_id": "TEST-DOC-001",
+    "scheme_id": "TEST-001",
+    "label": "College tuition fee payment receipt (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-001"]
+  },
+  {
+    "document_id": "TEST-DOC-002",
+    "scheme_id": "TEST-001",
+    "label": "Previous academic year marksheet (Sample)",
+    "path": "renewal",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-001"]
+  },
+  {
+    "document_id": "TEST-DOC-003",
+    "scheme_id": "TEST-002",
+    "label": "Public hostel warden allotment letter (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-002"]
+  },
+  {
+    "document_id": "TEST-DOC-004",
+    "scheme_id": "TEST-003",
+    "label": "Combined institution enrollment and hostel certificate (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-003"]
+  },
+  {
+    "document_id": "TEST-DOC-005",
+    "scheme_id": "TEST-004",
+    "label": "College fee structure and non-duplication declaration (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-004"]
+  },
+  {
+    "document_id": "TEST-DOC-006",
+    "scheme_id": "TEST-005",
+    "label": "Household income certificate pending Clause 4(b) review (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-005"]
+  },
+  {
+    "document_id": "TEST-DOC-007",
+    "scheme_id": "TEST-006",
+    "label": "School headmaster bonafide and age verification slip (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-006"]
+  },
+  {
+    "document_id": "TEST-DOC-008",
+    "scheme_id": "TEST-007",
+    "label": "College or vocational bonafide student certificate (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-007"]
+  },
+  {
+    "document_id": "TEST-DOC-009",
+    "scheme_id": "TEST-007",
+    "label": "Registered private hostel rent agreement and landlord receipt (Sample)",
+    "path": "fresh",
+    "requirement": "conditional",
+    "trigger_rule_id": "TEST-RULE-008",
+    "alternative_group": "HOSTEL_PROOF",
+    "evidence_ids": ["TEST-EVID-008"]
+  },
+  {
+    "document_id": "TEST-DOC-010",
+    "scheme_id": "TEST-007",
+    "label": "Municipal private lodging license copy from hostel operator (Sample)",
+    "path": "fresh",
+    "requirement": "conditional",
+    "trigger_rule_id": "TEST-RULE-008",
+    "alternative_group": "HOSTEL_PROOF",
+    "evidence_ids": ["TEST-EVID-008"]
+  },
+  {
+    "document_id": "TEST-DOC-011",
+    "scheme_id": "TEST-008",
+    "label": "Rajasthan domicile and polytechnic fee slip (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-009"]
+  },
+  {
+    "document_id": "TEST-DOC-012",
+    "scheme_id": "TEST-009",
+    "label": "Surat coaching institute enrollment receipt (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-010"]
+  },
+  {
+    "document_id": "TEST-DOC-013",
+    "scheme_id": "TEST-010",
+    "label": "Agricultural land extract and drip vendor quote (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-011"]
+  },
+  {
+    "document_id": "TEST-DOC-014",
+    "scheme_id": "TEST-011",
+    "label": "Artisan craft registration card (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-012"]
+  },
+  {
+    "document_id": "TEST-DOC-015",
+    "scheme_id": "TEST-012",
+    "label": "Senior citizen age proof and mobility assessment note (Sample)",
+    "path": "fresh",
+    "requirement": "mandatory",
+    "trigger_rule_id": null,
+    "alternative_group": null,
+    "evidence_ids": ["TEST-EVID-013"]
+  }
+]

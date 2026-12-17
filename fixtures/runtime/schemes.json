@@ -1,0 +1,490 @@
+[
+  {
+    "scheme_id": "TEST-001",
+    "official_name": "Nava Vidya College Tuition Stipend [SAMPLE]",
+    "owner": "Sample State Higher Education Directorate (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample tuition fee reimbursement for eligible college students in Gujarat.",
+    "eligibility_text": "Resident college student in Gujarat seeking tuition support with annual family income up to INR 3,00,000.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-001",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Nava Vidya Tuition Grant (Sample)",
+      "नव विद्या कॉलेज ट्यूशन छात्रवृत्ति [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["education", "higher-education", "tuition"],
+    "needs": ["tuition", "exam-fees"],
+    "rule_ids": ["TEST-RULE-001"],
+    "documents": ["TEST-DOC-001", "TEST-DOC-002"],
+    "apply_steps": [
+      "Verify college enrollment details on the fictional sample portal.",
+      "Upload tuition fee receipt and submit sample verification."
+    ],
+    "source_ids": ["TEST-SRC-001"],
+    "benefits": [
+      {
+        "label": "Annual tuition fee reimbursement",
+        "amount_inr": 18000,
+        "period": "year",
+        "conditions": "Up to actual tuition fee paid for recognised undergraduate courses."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-08-01",
+      "end": "2027-01-31"
+    }
+  },
+  {
+    "scheme_id": "TEST-002",
+    "official_name": "Asha Vasati Public Hostel Allowance [SAMPLE]",
+    "owner": "Sample State Student Accommodation Board (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample monthly accommodation and mess allowance for students in public hostels in Gujarat.",
+    "eligibility_text": "College or vocational student residing in a recognised public or government-aided hostel in Gujarat.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-002",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Asha Vasati Hostel Stipend (Sample)",
+      "आशा वसति सरकारी छात्रावास भत्ता [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["education", "accommodation", "hostel"],
+    "needs": ["accommodation", "hostel-fees"],
+    "rule_ids": ["TEST-RULE-002"],
+    "documents": ["TEST-DOC-003"],
+    "apply_steps": [
+      "Obtain public hostel allotment certificate from the warden.",
+      "Submit accommodation details on the fictional sample portal."
+    ],
+    "source_ids": ["TEST-SRC-002"],
+    "benefits": [
+      {
+        "label": "Public hostel mess and room allowance",
+        "amount_inr": 1500,
+        "period": "month",
+        "conditions": "Paid for up to 10 academic months per year."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-07-15",
+      "end": "2027-02-15"
+    }
+  },
+  {
+    "scheme_id": "TEST-003",
+    "official_name": "Samanvay Study & Living Combined Grant [SAMPLE]",
+    "owner": "Sample Union Student Welfare Board (Fictional)",
+    "level": "central",
+    "summary": "Fictional sample combined grant covering both tuition fees and hostel accommodation expenses.",
+    "eligibility_text": "Full-time college or vocational student across India needing combined tuition and living support with annual family income up to INR 2,50,000.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-003",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Samanvay Combined Scholarship (Sample)",
+      "समन्वय अध्ययन और आवास संयुक्त अनुदान [नमूना]"
+    ],
+    "jurisdictions": ["All India"],
+    "categories": ["education", "tuition", "accommodation"],
+    "needs": ["tuition", "accommodation", "combined-expenses"],
+    "rule_ids": ["TEST-RULE-003"],
+    "documents": ["TEST-DOC-004"],
+    "apply_steps": [
+      "Select combined tuition and accommodation option.",
+      "Submit enrollment and residence proof on the fictional sample portal."
+    ],
+    "source_ids": ["TEST-SRC-003"],
+    "benefits": [
+      {
+        "label": "Annual tuition component",
+        "amount_inr": 15000,
+        "period": "year",
+        "conditions": "Disbursed once per academic year."
+      },
+      {
+        "label": "Monthly living and hostel component",
+        "amount_inr": 1200,
+        "period": "month",
+        "conditions": "Disbursed monthly during active enrollment."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "rolling",
+      "start": "2026-04-01",
+      "end": null
+    }
+  },
+  {
+    "scheme_id": "TEST-004",
+    "official_name": "Vidya Sahayak College Fee Assistance [SAMPLE]",
+    "owner": "Sample State Technical Education Trust (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample near-duplicate college tuition assistance for Gujarat higher education students.",
+    "eligibility_text": "College student in Gujarat seeking tuition fee support; income cap INR 3,50,000. Near-duplicate overlap with TEST-001.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-004",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [
+      "Near-duplicate overlap with TEST-001: both target Gujarat college tuition support; verify non-stacking rule."
+    ],
+    "aliases": [
+      "Vidya Sahayak Tuition Grant (Sample)",
+      "विद्या सहायक कॉलेज शुल्क सहायता [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["education", "higher-education", "tuition"],
+    "needs": ["tuition", "exam-fees"],
+    "rule_ids": ["TEST-RULE-004"],
+    "documents": ["TEST-DOC-005"],
+    "apply_steps": [
+      "Confirm non-receipt of TEST-001 before applying.",
+      "Submit college fee statement on the fictional sample portal."
+    ],
+    "source_ids": ["TEST-SRC-004"],
+    "benefits": [
+      {
+        "label": "College tuition fee assistance",
+        "amount_inr": 16000,
+        "period": "year",
+        "conditions": "Cannot be combined with TEST-001 in the same academic cycle."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-09-01",
+      "end": "2027-01-15"
+    }
+  },
+  {
+    "scheme_id": "TEST-005",
+    "official_name": "Pragati Borderland Merit Bursary [SAMPLE]",
+    "owner": "Sample UT Education Welfare Cell (Fictional)",
+    "level": "ut",
+    "summary": "Fictional sample merit bursary for college students in Puducherry with an uncertain income-period clause.",
+    "eligibility_text": "Puducherry college students with family income threshold 2,50,000; circular Clause 4(b) is ambiguous on whether seasonal worker income is evaluated monthly or annually.",
+    "apply_url": null,
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [
+      "Uncertain eligibility clause: Clause 4(b) leaves the period (annual vs monthly) of the 250000 income cap ambiguous for seasonal households."
+    ],
+    "aliases": [
+      "Pragati UT Merit Grant (Sample)",
+      "प्रगति केंद्र शासित मेरिट छात्रवृत्ति [नमूना]"
+    ],
+    "jurisdictions": ["Puducherry"],
+    "categories": ["education", "tuition"],
+    "needs": ["tuition"],
+    "rule_ids": ["TEST-RULE-005"],
+    "documents": ["TEST-DOC-006"],
+    "apply_steps": [
+      "Confirm income certificate interpretation with UT nodal desk.",
+      "Submit offline form at sample district counter."
+    ],
+    "source_ids": ["TEST-SRC-005"],
+    "benefits": [
+      {
+        "label": "Merit tuition bursary",
+        "amount_inr": 14000,
+        "period": "year",
+        "conditions": "Subject to clarification of Clause 4(b) income period."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-08-15",
+      "end": "2027-01-31"
+    }
+  },
+  {
+    "scheme_id": "TEST-006",
+    "official_name": "Balika Vidyalaya Pre-Matric Book & Tuition Aid [SAMPLE]",
+    "owner": "Sample State School Education Cell (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample pre-matric school tuition and book allowance for students aged 16 or under in Gujarat.",
+    "eligibility_text": "School-stage students (Classes 9-10, age 16 or below) in Gujarat seeking tuition and textbook support.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-006",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Pre-Matric School Tuition Aid (Sample)",
+      "बालिका विद्यालय प्री-मैट्रिक सहायता [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["education", "school", "tuition"],
+    "needs": ["tuition", "books", "uniform"],
+    "rule_ids": ["TEST-RULE-006"],
+    "documents": ["TEST-DOC-007"],
+    "apply_steps": [
+      "Verify school enrollment through headmaster attestation.",
+      "Submit sample application before January deadline."
+    ],
+    "source_ids": ["TEST-SRC-006"],
+    "benefits": [
+      {
+        "label": "School tuition and textbook grant",
+        "amount_inr": 4500,
+        "period": "year",
+        "conditions": "Restricted to school-stage students aged 16 or under."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-06-15",
+      "end": "2027-01-10"
+    }
+  },
+  {
+    "scheme_id": "TEST-007",
+    "official_name": "Nagar Niwas Private Hostel Rent Support [SAMPLE]",
+    "owner": "Sample State Urban Student Housing Authority (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample rent subsidy for students living in private hostels in Gujarat with conditional housing evidence.",
+    "eligibility_text": "College or vocational students in Gujarat residing in a registered private hostel and paying monthly rent.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-007",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Nagar Niwas Private Hostel Grant (Sample)",
+      "नगर निवास निजी छात्रावास किराया सहायता [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["education", "accommodation", "hostel"],
+    "needs": ["accommodation", "rent-support"],
+    "rule_ids": ["TEST-RULE-007", "TEST-RULE-008"],
+    "documents": ["TEST-DOC-008", "TEST-DOC-009", "TEST-DOC-010"],
+    "apply_steps": [
+      "Upload college bonafide certificate.",
+      "Provide either registered private hostel rent agreement or municipal lodging license."
+    ],
+    "source_ids": ["TEST-SRC-007"],
+    "benefits": [
+      {
+        "label": "Private hostel rent subsidy",
+        "amount_inr": 2200,
+        "period": "month",
+        "conditions": "Requires verified private hostel rent proof."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-08-01",
+      "end": "2027-02-28"
+    }
+  },
+  {
+    "scheme_id": "TEST-008",
+    "official_name": "Marudhar Polytechnic Hostel & Exam Grant [SAMPLE]",
+    "owner": "Sample Rajasthan Technical Welfare Directorate (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample polytechnic exam fee and hostel support for students domiciled in Rajasthan.",
+    "eligibility_text": "Students enrolled in polytechnic or college courses in Rajasthan seeking tuition, accommodation, or combined expense support.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-008",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Marudhar Polytechnic Support (Sample)",
+      "मरुधर पॉलिटेक्निक छात्रावास अनुदान [नमूना]"
+    ],
+    "jurisdictions": ["Rajasthan"],
+    "categories": ["education", "accommodation", "tuition"],
+    "needs": ["accommodation", "tuition", "combined-expenses"],
+    "rule_ids": ["TEST-RULE-009"],
+    "documents": ["TEST-DOC-011"],
+    "apply_steps": [
+      "Attach Rajasthan domicile proof.",
+      "Submit polytechnic fee and hostel statement on the sample portal."
+    ],
+    "source_ids": ["TEST-SRC-008"],
+    "benefits": [
+      {
+        "label": "Combined polytechnic fee and hostel grant",
+        "amount_inr": 12000,
+        "period": "year",
+        "conditions": "Available only to Rajasthan domiciled applicants."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-08-01",
+      "end": "2027-01-20"
+    }
+  },
+  {
+    "scheme_id": "TEST-009",
+    "official_name": "Kiran Rural Coaching Stipend 2025 [SAMPLE]",
+    "owner": "Sample Surat District Youth Desk (Fictional)",
+    "level": "district",
+    "summary": "Fictional sample coaching stipend for Surat district whose 2025-2026 application window has expired.",
+    "eligibility_text": "Surat district applicants for competitive exam coaching tuition; 2025-2026 cycle closed on 2025-09-30.",
+    "apply_url": null,
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [
+      "Application window closed on 2025-09-30; no 2026-2027 cycle announced."
+    ],
+    "aliases": [
+      "Kiran Coaching Stipend 2025 (Sample)",
+      "किरण ग्रामीण कोचिंग छात्रवृत्ति [नमूना]"
+    ],
+    "jurisdictions": ["Surat"],
+    "categories": ["education", "coaching"],
+    "needs": ["tuition"],
+    "rule_ids": ["TEST-RULE-010"],
+    "documents": ["TEST-DOC-012"],
+    "apply_steps": [
+      "Applications are currently closed for this cycle."
+    ],
+    "source_ids": ["TEST-SRC-009"],
+    "benefits": [
+      {
+        "label": "One-time coaching fee reimbursement",
+        "amount_inr": 8000,
+        "period": "one-time",
+        "conditions": "Historical 2025-2026 award; window closed."
+      }
+    ],
+    "window": {
+      "cycle": "2025-2026",
+      "status": "closed",
+      "start": "2025-04-01",
+      "end": "2025-09-30"
+    }
+  },
+  {
+    "scheme_id": "TEST-010",
+    "official_name": "Harit Sinchai Drip Irrigation Subsidy [SAMPLE]",
+    "owner": "Sample State Micro-Irrigation Mission (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample agriculture subsidy for drip irrigation piping on smallholder plots in Gujarat.",
+    "eligibility_text": "Smallholder farmers in Gujarat installing micro-irrigation equipment in the agriculture sector.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-010",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Harit Drip Subsidy (Sample)",
+      "हरित सिंचाई ड्रिप अनुदान [नमूना]"
+    ],
+    "jurisdictions": ["Gujarat"],
+    "categories": ["agriculture", "irrigation"],
+    "needs": ["farm-equipment"],
+    "rule_ids": ["TEST-RULE-011"],
+    "documents": ["TEST-DOC-013"],
+    "apply_steps": [
+      "Upload land parcel extract and approved vendor quotation."
+    ],
+    "source_ids": ["TEST-SRC-010"],
+    "benefits": [
+      {
+        "label": "Drip irrigation installation subsidy",
+        "amount_inr": 25000,
+        "period": "one-time",
+        "conditions": "Up to 50% of approved kit cost for eligible farmland."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "open",
+      "start": "2026-05-01",
+      "end": "2027-03-31"
+    }
+  },
+  {
+    "scheme_id": "TEST-011",
+    "official_name": "Shilpi Karigar Toolkits Micro-Grant [SAMPLE]",
+    "owner": "Sample National Craft Livelihood Board (Fictional)",
+    "level": "central",
+    "summary": "Fictional sample livelihood voucher for independent craft artisans purchasing workshop tools.",
+    "eligibility_text": "Registered craft artisans across India in the livelihood sector seeking hand-tool modernisation support.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-011",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Shilpi Artisan Toolkit Grant (Sample)",
+      "शिल्पी कारीगर टूलकिट अनुदान [नमूना]"
+    ],
+    "jurisdictions": ["All India"],
+    "categories": ["livelihood", "artisans"],
+    "needs": ["tools-equipment"],
+    "rule_ids": ["TEST-RULE-012"],
+    "documents": ["TEST-DOC-014"],
+    "apply_steps": [
+      "Verify craft registration number on the sample portal."
+    ],
+    "source_ids": ["TEST-SRC-011"],
+    "benefits": [
+      {
+        "label": "Artisan toolkit voucher",
+        "amount_inr": 10000,
+        "period": "one-time",
+        "conditions": "Redeemable at empanelled tool suppliers."
+      }
+    ],
+    "window": {
+      "cycle": "2026-2027",
+      "status": "rolling",
+      "start": "2026-01-01",
+      "end": null
+    }
+  },
+  {
+    "scheme_id": "TEST-012",
+    "official_name": "Varishth Sahay Mobility Aid Scheme [SAMPLE]",
+    "owner": "Sample Maharashtra Senior Social Care Department (Fictional)",
+    "level": "state",
+    "summary": "Fictional sample assistive mobility equipment voucher for senior citizens aged 60 and above in Maharashtra.",
+    "eligibility_text": "Senior citizens aged 60 or above in Maharashtra requiring assistive mobility devices in the health and social care sector.",
+    "apply_url": "https://sample-portal.laabh.invalid/apply/test-012",
+    "checked_at": "2026-12-01",
+    "review_status": "sample",
+    "issues": [],
+    "aliases": [
+      "Varishth Mobility Voucher (Sample)",
+      "वरिष्ठ सहाय गतिशीलता सहायता योजना [नमूना]"
+    ],
+    "jurisdictions": ["Maharashtra"],
+    "categories": ["social-welfare", "senior-citizen", "health"],
+    "needs": ["mobility-aid"],
+    "rule_ids": ["TEST-RULE-013"],
+    "documents": ["TEST-DOC-015"],
+    "apply_steps": [
+      "Submit age proof and medical assessment note once the 2027-2028 window opens."
+    ],
+    "source_ids": ["TEST-SRC-012"],
+    "benefits": [
+      {
+        "label": "Assistive mobility aid voucher",
+        "amount_inr": 6000,
+        "period": "one-time",
+        "conditions": "Covers certified walkers, canes, or wheelchairs."
+      }
+    ],
+    "window": {
+      "cycle": "2027-2028",
+      "status": "upcoming",
+      "start": "2027-02-01",
+      "end": "2027-06-30"
+    }
+  }
+]

@@ -1,0 +1,51 @@
+# Local credentials and environment files
+.env
+.env.*
+.envrc
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+credentials.json
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# JavaScript dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+*.log
+.DS_Store
+
+# Imported data and generated search artifacts
+laabh-data/
+indexes/
+index-cache/
+generated/
+*.npy
+*.npz
+*.faiss
+
+# Private evaluation handoff files (synthetic fixtures live in fixtures/evaluation/)
+/evaluation/

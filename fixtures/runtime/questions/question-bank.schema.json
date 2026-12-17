@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LAABH v1 questions",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "question_id",
+      "field",
+      "labels",
+      "options",
+      "why"
+    ],
+    "properties": {
+      "question_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "field": {
+        "type": "string",
+        "minLength": 1
+      },
+      "labels": {
+        "$ref": "#/$defs/languageMap"
+      },
+      "options": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "labels"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "labels": {
+              "$ref": "#/$defs/languageMap"
+            }
+          }
+        }
+      },
+      "why": {
+        "$ref": "#/$defs/languageMap"
+      }
+    }
+  },
+  "$defs": {
+    "languageMap": {
+      "type": "object",
+      "required": [
+        "en",
+        "hi",
+        "hi-Latn"
+      ],
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "hi": {
+          "type": "string"
+        },
+        "hi-Latn": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

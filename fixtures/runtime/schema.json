@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LAABH v1 schemes",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "scheme_id",
+      "official_name",
+      "owner",
+      "level",
+      "summary",
+      "eligibility_text",
+      "apply_url",
+      "checked_at",
+      "review_status",
+      "issues"
+    ],
+    "properties": {
+      "scheme_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "official_name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "owner": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "level": {
+        "enum": [
+          "central",
+          "state",
+          "ut",
+          "district"
+        ]
+      },
+      "summary": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "eligibility_text": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "apply_url": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://[^/?#]+"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "checked_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date"
+      },
+      "review_status": {
+        "enum": [
+          "verified",
+          "sample"
+        ]
+      },
+      "issues": {
+        "$ref": "#/$defs/strings"
+      },
+      "aliases": {
+        "$ref": "#/$defs/strings"
+      },
+      "jurisdictions": {
+        "$ref": "#/$defs/strings"
+      },
+      "categories": {
+        "$ref": "#/$defs/strings"
+      },
+      "needs": {
+        "$ref": "#/$defs/strings"
+      },
+      "rule_ids": {
+        "$ref": "#/$defs/ids"
+      },
+      "documents": {
+        "$ref": "#/$defs/ids"
+      },
+      "apply_steps": {
+        "$ref": "#/$defs/strings"
+      },
+      "source_ids": {
+        "$ref": "#/$defs/ids"
+      },
+      "benefits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "label",
+            "amount_inr",
+            "period",
+            "conditions"
+          ],
+          "properties": {
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "amount_inr": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "period": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "conditions": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      },
+      "window": {
+        "type": "object",
+        "required": [
+          "cycle",
+          "status",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "cycle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "closed",
+              "upcoming",
+              "rolling",
+              "unknown"
+            ]
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}
